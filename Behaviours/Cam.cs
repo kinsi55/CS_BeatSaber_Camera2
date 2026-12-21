@@ -1,6 +1,4 @@
-﻿//#define FPSCOUNT
-
-using Camera2.Configuration;
+﻿using Camera2.Configuration;
 using Camera2.HarmonyPatches;
 using Camera2.Interfaces;
 using Camera2.Middlewares;
@@ -81,8 +79,6 @@ namespace Camera2.Behaviours {
 				UCamera.targetTexture = renderTexture;
 				if(worldCam != null)
 					worldCam.SetSource(this);
-
-				PrepareMiddlewaredRender(true);
 			}
 
 			if(previewImage != null && (sizeChanged || previewImage.rekt.anchorMin != settings.viewRect.MinAnchor()))
@@ -127,7 +123,7 @@ namespace Camera2.Behaviours {
 
 			UCamera = camClone.GetComponent<Camera>();
 			UCamera.farClipPlane = 5000f;
-			UCamera.enabled = false;
+			UCamera.enabled = true;
 			UCamera.tag = "Untagged";
 			UCamera.clearFlags = CameraClearFlags.SolidColor;
 			UCamera.stereoTargetEye = StereoTargetEyeMask.None;
@@ -161,7 +157,6 @@ namespace Camera2.Behaviours {
 
 			middlewares = new[] {
 				MakeMiddleware<Multiplayer>(),
-				MakeMiddleware<FPSLimiter>(),
 				MakeMiddleware<Smoothfollow>(),
 				MakeMiddleware<ModmapExtensions>(),
 				MakeMiddleware<Follow360>(),
@@ -176,65 +171,39 @@ namespace Camera2.Behaviours {
 			return gameObject.AddComponent<T>().Init(this);
 		}
 
-		internal float timeSinceLastRender { get; private set; } = 0f;
-
-#if FPSCOUNT
-		int renderedFrames = 0;
-		System.Diagnostics.Stopwatch sw = null;
-#endif
 		private void LateUpdate() {
-			timeSinceLastRender += Time.deltaTime;
-
-			if(!UCamera || !renderTexture)
-				return;
-#if FPSCOUNT
-			if(sw == null) {
-				sw = new System.Diagnostics.Stopwatch();
-				sw.Start();
-			}
-#endif
-
 			PrepareMiddlewaredRender();
-#if FPSCOUNT
-			if(sw.ElapsedMilliseconds > 500) {
-				Console.WriteLine("Rendered FPS for {1}: {0}", renderedFrames * 2, name);
-				renderedFrames = 0;
-				sw.Restart();
-			}
-#endif
 		}
 
-		internal void PrepareMiddlewaredRender(bool forceRender = false) {
+		internal bool PrepareMiddlewaredRender() {
 			if(!UCamera || !renderTexture || middlewares == null)
-				return;
+				return false;
 
+			var shouldRender = true;
 			foreach(var t in middlewares) {
-				if(!t.Pre() && !forceRender)
-					return;
+				if(t.Pre())
+					continue;
+
+				shouldRender = false;
+				break;
 			}
 
-			transformchain.Calculate();
-			UCamera.enabled = true;
+			UCamera.enabled = shouldRender;
 
-			if(forceRender)
-				UCamera.Render();
+			if(!shouldRender)
+				return false;
+
+			transformchain.Calculate();
+
+			return true;
 		}
 
 		internal void PostprocessCompleted() {
-			UCamera.enabled = false;
-
 			foreach(var t in middlewares)
 				t.Post();
-
-			timeSinceLastRender = 0f;
-#if FPSCOUNT
-			renderedFrames++;
-#endif
 		}
 
 		private void OnEnable() {
-			// Force a render here so we dont end up with a stale image after having just enabled this camera
-			PrepareMiddlewaredRender(true);
 			if(previewImage != null)
 				previewImage.gameObject.SetActive(true);
 			ShowWorldCamIfNecessary();

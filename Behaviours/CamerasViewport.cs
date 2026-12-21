@@ -217,16 +217,7 @@ namespace Camera2.Behaviours {
 				if(lastMousePos.x < 0 || lastMousePos.y < 0 || lastMousePos.x > Screen.width || lastMousePos.y > Screen.height)
 					return;
 
-				var pCam = targetCam;
 				targetCam = GetViewAtPoint(lastMousePos, ref possibleAction);
-
-				if(targetCam != pCam) {
-					if(targetCam != null)
-						targetCam.cam.PrepareMiddlewaredRender(true);
-
-					if(pCam != null)
-						pCam.cam.PrepareMiddlewaredRender(true);
-				}
 
 				if(possibleAction == CamAction.Resize_BR || possibleAction == CamAction.Resize_TL) {
 					WinAPI.SetCursor(WinAPI.WindowsCursor.IDC_SIZENWSE);

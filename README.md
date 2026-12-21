@@ -17,7 +17,7 @@ The Game version(s) specific releases are compatible with are mentioned in the R
 #### General
 - **Support for Replays and FPFC / FPFC toggle out of the box**
 - Decent performance improvements, especially on wall maps
-- FPS cap (And Global FPS limit when you dont have an HMD connected)
+- Global FPS limit when you dont have an HMD connected
 - More options for toggling the visibility of things
 	- Walls can be hidden entirely, not just be made transparent (Useful for side cams)
 	- **Walls can automagically be made visible if you happen to play a modded map**

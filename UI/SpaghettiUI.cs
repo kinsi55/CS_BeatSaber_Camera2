@@ -144,7 +144,6 @@ namespace Camera2.UI {
 		}
 		internal WorldCamVisibility worldCamVisibility { get => cam.settings.worldCamVisibility; set { cam.settings.worldCamVisibility = value; } }
 		internal float FOV { get => cam.settings.FOV; set { cam.settings.FOV = value; } }
-		internal int fpsLimit { get => cam.settings.FPSLimiter.fpsLimit; set { cam.settings.FPSLimiter.fpsLimit = value; } }
 		internal float renderScale { get => cam.settings.renderScale; set { cam.settings.renderScale = value; } }
 		internal int antiAliasing { get => cam.settings.antiAliasing; set { cam.settings.antiAliasing = value; } }
 		internal float previewSize { get => cam.settings.previewScreenSize; set { cam.settings.previewScreenSize = value; } }

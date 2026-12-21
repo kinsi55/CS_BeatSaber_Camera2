@@ -99,7 +99,7 @@ namespace Camera2.Middlewares {
 				 */
 				currentAnimationTime = !SceneUtil.hasSongPlayer ? 0 : SceneUtil.audioTimeSyncController.songTime;
 			} else {
-				currentAnimationTime += cam.timeSinceLastRender;
+				currentAnimationTime += Time.deltaTime;
 			}
 
 			if(settings.MovementScript.fromOrigin) {

@@ -201,8 +201,8 @@ namespace Camera2.Middlewares {
 				lastScene = SceneUtil.currentScene;
 				teleportOnNextFrame = false;
 			} else {
-				theTransform.position = Vector3.Lerp(theTransform.position, targetPosition, cam.timeSinceLastRender * settings.Smoothfollow.position);
-				theTransform.rotation = Quaternion.Slerp(theTransform.rotation, targetRotation, cam.timeSinceLastRender * settings.Smoothfollow.rotation);
+				theTransform.position = Vector3.Lerp(theTransform.position, targetPosition, Time.deltaTime * settings.Smoothfollow.position);
+				theTransform.rotation = Quaternion.Slerp(theTransform.rotation, targetRotation, Time.deltaTime * settings.Smoothfollow.rotation);
 			}
 			return true;
 		}

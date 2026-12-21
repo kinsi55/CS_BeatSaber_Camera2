@@ -53,7 +53,7 @@ namespace Camera2.Middlewares {
 
 				// Make sure we dont spam unnecessary calculations / rotation steps for the last little bit
 				if(Math.Abs(currentRotateAmount - HookLevelRotation.Instance.targetRotation) > 0.3f)
-					rotateStep = Mathf.LerpAngle(currentRotateAmount, HookLevelRotation.Instance.targetRotation, cam.timeSinceLastRender * settings.Follow360.smoothing);
+					rotateStep = Mathf.LerpAngle(currentRotateAmount, HookLevelRotation.Instance.targetRotation, Time.deltaTime * settings.Follow360.smoothing);
 
 				var rot = Quaternion.Euler(0, rotateStep, 0);
 

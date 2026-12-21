@@ -102,7 +102,6 @@ namespace Camera2.Configuration {
 			_visibleObjects = new GameObjects(this);
 
 			Multiplayer = CameraSubSettings.GetFor<Settings_Multiplayer>(this);
-			FPSLimiter = CameraSubSettings.GetFor<Settings_FPSLimiter>(this);
 			Smoothfollow = CameraSubSettings.GetFor<Settings_Smoothfollow>(this);
 			ModmapExtensions = CameraSubSettings.GetFor<Settings_ModmapExtensions>(this);
 			Follow360 = CameraSubSettings.GetFor<Settings_Follow360>(this);
@@ -387,7 +386,6 @@ namespace Camera2.Configuration {
 		public Settings_ModmapExtensions ModmapExtensions { get; private set; }
 		public Settings_Follow360 Follow360 { get; private set; }
 		public Settings_VMCAvatar VMCProtocol { get; private set; }
-		public Settings_FPSLimiter FPSLimiter { get; private set; }
 		public Settings_PostProcessing PostProcessing { get; private set; }
 
 		public bool ShouldSerializeFollow360() => type == CameraType.Positionable;

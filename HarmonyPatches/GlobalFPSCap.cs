@@ -64,27 +64,14 @@ namespace Camera2.HarmonyPatches {
 			if(isHmdPresent && (!isOculus || isOculusUserPresent)) {
 				Application.targetFrameRate = -1;
 			} else {
-				var Kapp = 30;
+				var refreshRate = (int)Screen.currentResolution.refreshRateRatio.value;
 
-				var srr = Screen.currentResolution.refreshRateRatio;
 				if(CamManager.cams?.Count > 0) {
 					QualitySettings.vSyncCount = 1;
-					Kapp = -1;
-
-					foreach(var cam in CamManager.cams.Values.Where(x => x.gameObject.activeInHierarchy)) {
-						if(cam.settings.FPSLimiter.fpsLimit <= 0 || cam.settings.FPSLimiter.fpsLimit == srr.value) {
-							if(Kapp < srr.value)
-								Kapp = (int)srr.value;
-						} else if(Kapp < cam.settings.FPSLimiter.fpsLimit) {
-							Kapp = cam.settings.FPSLimiter.fpsLimit;
-							QualitySettings.vSyncCount = 0;
-						}
-					}
+					Application.targetFrameRate = CamManager.cams.Values.Any(x => x.gameObject.activeInHierarchy) ? refreshRate : -1;
 				} else {
-					Kapp = (int)srr.value;
+					Application.targetFrameRate = refreshRate;
 				}
-
-				Application.targetFrameRate = Kapp;
 			}
 		}
 	}

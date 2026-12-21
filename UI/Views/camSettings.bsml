@@ -153,12 +153,6 @@
 				<checkbox text='Enable Movementscript in Menu' value='misc_MovementScript_enableInMenu' bind-value='true' apply-on-change='true'
 					hover-hint='If the Camera has a Movement Script assigned this will make it so it doesnt run just while in Songs but also while in the Menu'
 				/>
-				<horizontal preferred-width="90" pad-top="3">
-					<text color="#EEC" font-size="4" align="Center" word-wrapping="true"
-						text="⚠ Do not set a FPS limit unless you either absolutely need to, or understand the consequences. Check the Camera Configuration Wiki page for more details."
-					/>
-				</horizontal>
-				<slider-setting text='FPS Limit (0 = off)' min='0' max='240' increment='1' integer-only='true' value='fpsLimit' bind-value='true' apply-on-change='true'/>
 			</modifier-container>
 		</vertical>
 	</tab>
