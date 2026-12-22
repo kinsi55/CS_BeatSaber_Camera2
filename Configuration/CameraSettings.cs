@@ -90,6 +90,18 @@ namespace Camera2.Configuration {
 		public bool EverythingElse { get { return _EverythingElse; } set { _EverythingElse = value; parentSetting.ApplyLayerBitmask(); } }
 	}
 
+	class Settings_Multiplayer : CameraSubSettings {
+		public bool followSpectatorPlattform = true;
+	}
+
+	class Settings_ModmapExtensions : CameraSubSettings {
+		public bool moveWithMap = true;
+		public bool autoOpaqueWalls = false;
+		public bool autoHideHUD = false;
+
+		public bool ShouldSerializemoveWithMap() => settings.type == CameraType.Positionable;
+	}
+
 	class CameraSettings {
 		internal Cam2 cam { get; private set; }
 		internal bool isLoaded { get; private set; } = false;
@@ -149,16 +161,14 @@ namespace Camera2.Configuration {
 
 		public void Reload() {
 			Load();
-			foreach(var x in cam.middlewares)
-				x.CamConfigReloaded();
+			cam.movementScript.Reset();
 		}
 
 		public void ApplyPositionAndRotation() {
-			cam.transformer.position = targetPos;
-			cam.transformer.rotationEuler = targetRot;
+			cam.transformchain.offset = new Pose(targetPos, Quaternion.Euler(targetRot));
 
 			// Force pivoting offset for 360 Levels - Non-Pivoting offset on 360 levels just looks outright trash
-			cam.transformer.applyAsAbsolute = type != CameraType.Positionable && !Smoothfollow.pivotingOffset && !HookLeveldata.is360Level;
+			cam.transformchain.absoluteOffset = type != CameraType.Positionable && !Smoothfollow.pivotingOffset && !HookLeveldata.is360Level;
 		}
 
 		public void ApplyLayerBitmask() {

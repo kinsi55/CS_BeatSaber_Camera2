@@ -1,5 +1,6 @@
 ﻿using Camera2.Configuration;
 using Camera2.Interfaces;
+using Camera2.Behaviours;
 using Camera2.Managers;
 using Camera2.Utils;
 using System.Linq;
@@ -15,10 +16,15 @@ namespace Camera2.Configuration {
 }
 
 namespace Camera2.Middlewares {
-	class MovementScriptProcessor : CamMiddleware, IMHandler {
-		static System.Random randomSource = new System.Random();
+	class MovementScriptProcessor {
+		readonly Cam2 cam;
+		CameraSettings settings => cam.settings;
 
-		Transformer scriptTransformer = null;
+		public MovementScriptProcessor(Cam2 cam) {
+			this.cam = cam;
+		}
+
+		static System.Random randomSource = new System.Random();
 
 		MovementScript loadedScript = null;
 		float currentAnimationTime = 0f;
@@ -34,21 +40,16 @@ namespace Camera2.Middlewares {
 
 		Frame targetFrame => loadedScript.frames[frameIndex];
 
-		private void Reset() {
-			if(scriptTransformer != null) {
-				scriptTransformer.position = Vector3.zero;
-				scriptTransformer.rotation = Quaternion.identity;
-
-				if(settings.MovementScript.fromOrigin)
-					cam.settings.ApplyPositionAndRotation();
-			}
-
-			currentAnimationTime = 0f;
-			lastAnimTime = 0;
-
+		public void Reset() {
 			if(loadedScript == null)
 				return;
 
+			cam.transformchain.movement = Pose.identity;
+			if(settings.MovementScript.fromOrigin)
+				settings.ApplyPositionAndRotation();
+
+			currentAnimationTime = 0f;
+			lastAnimTime = 0;
 			loadedScript = null;
 			frameIndex = 0;
 			lastFov = 0f;
@@ -58,37 +59,28 @@ namespace Camera2.Middlewares {
 #endif
 		}
 
-		new public void CamConfigReloaded() => Reset();
-
-		public void OnDisable() => Reset();
-
-		new public bool Pre() {
+		public void Apply() {
 			if(settings.MovementScript.scriptList.Length == 0 ||
 				(!SceneUtil.isInSong && !settings.MovementScript.enableInMenu) ||
-				cam.settings.type == Configuration.CameraType.FirstPerson
+				settings.type == Configuration.CameraType.FirstPerson
 			) {
 				Reset();
-				return true;
+				return;
 			}
 
 			if(loadedScript == null) {
 				var possibleScripts = settings.MovementScript.scriptList.Where(MovementScriptManager.movementScripts.ContainsKey).ToArray();
 
 				if(possibleScripts.Length == 0)
-					return true;
+					return;
 
 				var scriptToUse = possibleScripts[randomSource.Next(possibleScripts.Length)];
 
 				loadedScript = MovementScriptManager.movementScripts[scriptToUse];
 
-				if(loadedScript == null)
-					return true;
-
 				lastFov = cam.UCamera.fieldOfView;
 
 				Plugin.Log.Info($"Applying Movementscript {scriptToUse} for camera {cam.name}");
-
-				scriptTransformer ??= cam.transformchain.AddOrGet("MovementScript", TransformerOrders.MovementScriptProcessor);
 			}
 
 			if(loadedScript.syncToSong && SceneUtil.isInSong) {
@@ -102,14 +94,12 @@ namespace Camera2.Middlewares {
 				currentAnimationTime += Time.deltaTime;
 			}
 
-			if(settings.MovementScript.fromOrigin) {
-				cam.transformer.position = Vector3.zero;
-				cam.transformer.rotation = Quaternion.identity;
-			}
+			if(settings.MovementScript.fromOrigin)
+				cam.transformchain.offset = Pose.identity;
 
 			if(currentAnimationTime > loadedScript.scriptDuration) {
 				if(!loadedScript.loop)
-					return true;
+					return;
 
 				currentAnimationTime %= loadedScript.scriptDuration;
 				lastAnimTime = currentAnimationTime;
@@ -132,8 +122,8 @@ namespace Camera2.Middlewares {
 					break;
 
 				if(targetFrame.transitionEndTime <= currentAnimationTime) {
-					lastPos = scriptTransformer.position = targetFrame.position;
-					lastRot = scriptTransformer.rotation = targetFrame.rotation;
+					lastPos = cam.transformchain.movement.position = targetFrame.position;
+					lastRot = cam.transformchain.movement.rotation = targetFrame.rotation;
 					if(targetFrame.FOV > 0)
 						lastFov = cam.UCamera.fieldOfView = targetFrame.FOV;
 				} else if(targetFrame.startTime <= currentAnimationTime) {
@@ -142,8 +132,8 @@ namespace Camera2.Middlewares {
 					if(targetFrame.transition == MoveType.Eased)
 						frameProgress = Easings.EaseInOutCubic01(frameProgress);
 
-					scriptTransformer.position = Vector3.LerpUnclamped(lastPos, targetFrame.position, frameProgress);
-					scriptTransformer.rotation = Quaternion.LerpUnclamped(lastRot, targetFrame.rotation, frameProgress);
+					cam.transformchain.movement.position = Vector3.LerpUnclamped(lastPos, targetFrame.position, frameProgress);
+					cam.transformchain.movement.rotation = Quaternion.LerpUnclamped(lastRot, targetFrame.rotation, frameProgress);
 
 					if(targetFrame.FOV > 0f)
 						cam.UCamera.fieldOfView = Mathf.LerpUnclamped(lastFov, targetFrame.FOV, frameProgress);
@@ -158,8 +148,6 @@ namespace Camera2.Middlewares {
 			}
 
 			lastAnimTime = currentAnimationTime;
-
-			return true;
 		}
 	}
 }

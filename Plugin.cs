@@ -1,6 +1,5 @@
 ﻿using BeatSaberMarkupLanguage.Util;
 using Camera2.Managers;
-using Camera2.Middlewares;
 using Camera2.Utils;
 using HarmonyLib;
 using IPA;
@@ -64,7 +63,6 @@ namespace Camera2 {
 
 			// Marinate the Reflection stuff off-thread so the loading of cameras later is less blocking
 			Task.Run(() => {
-				ModmapExtensions.Reflect();
 				CustomNotesUtil.Reflect();
 				if(ScoresaberUtil.Reflect())
 					SDK.ReplaySources.Register(new ScoresaberUtil.SSReplaySource());

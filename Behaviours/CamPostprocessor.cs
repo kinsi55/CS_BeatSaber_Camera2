@@ -96,7 +96,7 @@ namespace Camera2.Behaviours {
 				Graphics.Blit(_src, dest);
 			}
 
-			cam.PostprocessCompleted();
+			Middlewares.VMCAvatar.Send(cam);
 		}
 	}
 

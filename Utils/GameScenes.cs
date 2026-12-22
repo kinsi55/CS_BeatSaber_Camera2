@@ -19,16 +19,6 @@ namespace Camera2.Utils {
 
 		public static bool isInMultiplayer => HookMultiplayer.instance != null && HookMultiplayer.instance.isConnected == true;
 
-		public static GameObject GetMainCameraButReally() {
-			var a = Camera.main;
-
-			if(a == null)
-				return GameObject.FindGameObjectsWithTag("MainCamera")[0];
-
-			return a.gameObject;
-		}
-
-
 		public static void OnActiveSceneChanged(Scene oldScene, Scene newScene) {
 			if(newScene == null)
 				return;

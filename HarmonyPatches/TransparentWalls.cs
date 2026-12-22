@@ -23,7 +23,7 @@ namespace Camera2.HarmonyPatches {
 		}
 
 		public static void MakeWallsOpaqueForMainCam() {
-			var a = Camera.main;
+			var a = HookMainCamera.current?.camera;
 			if(a != null) {
 #if DEBUG
 				Plugin.Log.Info("Made walls opaque for main cam!");

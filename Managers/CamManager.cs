@@ -1,5 +1,6 @@
 ﻿using BeatSaberMarkupLanguage.Util;
 using Camera2.Behaviours;
+using Camera2.HarmonyPatches;
 using Camera2.Utils;
 using System;
 using System.Collections.Generic;
@@ -16,11 +17,10 @@ namespace Camera2.Managers {
 	static class CamManager {
 		public static Dictionary<string, Cam2> cams { get; private set; } = new Dictionary<string, Cam2>();
 		internal static CamerasViewport customScreen { get; private set; }
-		public static int baseCullingMask { get; internal set; }
 		public static int clearedBaseCullingMask { get; private set; }
 
 		public static void Init() {
-			clearedBaseCullingMask = baseCullingMask != 0 ? baseCullingMask : SceneUtil.GetMainCameraButReally().GetComponent<Camera>().cullingMask;
+			clearedBaseCullingMask = HookMainCamera.current.camera.cullingMask;
 
 			foreach(int mask in Enum.GetValues(typeof(VisibilityMasks)))
 				clearedBaseCullingMask &= ~mask;
@@ -98,12 +98,18 @@ namespace Camera2.Managers {
 				throw new Exception("Already exists??");
 			}
 
-			cam = new GameObject($"Cam2_{name}").AddComponent<Cam2>();
+			// Keep the clone inactive until unwanted behaviours have been removed.
+			var root = new GameObject($"Cam2_{name}");
+			root.SetActive(false);
+			cam = root.AddComponent<Cam2>();
 
 			try {
 				cam.Init(name, customScreen.AddNewView(), loadConfig);
+				root.SetActive(true);
 			} catch {
-				GameObject.DestroyImmediate(cam);
+				if(cam.previewImage != null)
+					GameObject.DestroyImmediate(cam.previewImage.gameObject);
+				GameObject.DestroyImmediate(root);
 				throw;
 			}
 

@@ -1,4 +1,5 @@
 ﻿using Camera2.Interfaces;
+using Camera2.Behaviours;
 using Camera2.VMC;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
@@ -40,14 +41,14 @@ namespace Camera2.Configuration {
 }
 
 namespace Camera2.Middlewares {
-	class VMCAvatar : CamMiddleware, IMHandler {
+	static class VMCAvatar {
 		static OscClient sender;
 
 		static float prevFov;
 		static Vector3 prevPos;
 		static Quaternion prevRot;
 
-		new public void Post() {
+		public static void Send(Cam2 cam) {
 			if(cam.settings.VMCProtocol.mode == Configuration.VMCMode.Disabled)
 				return;
 

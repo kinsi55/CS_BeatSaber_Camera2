@@ -12,65 +12,25 @@ namespace Camera2.Configuration {
 }
 
 namespace Camera2.Middlewares {
-	class Follow360 : CamMiddleware, IMHandler {
-		public void OnDisable() => Reset();
+	class Follow360 {
+		float currentRotateAmount;
 
-		Transformer rotationApplier = null;
-		float currentRotateAmount = 0f;
+		public void Reset() => currentRotateAmount = 0f;
 
-		private void Reset() {
-			if(rotationApplier != null) {
+		public Quaternion GetRotation(Configuration.CameraSettings settings) {
+			var level = HookLevelRotation.Instance;
+			if(!settings.Follow360.enabled || SceneUtil.isInMenu ||
+				!HookLeveldata.is360Level || level == null || settings.type != Configuration.CameraType.Positionable) {
 				currentRotateAmount = 0f;
-				rotationApplier.rotation = Quaternion.identity;
-				rotationApplier.position = Vector3.zero;
-			}
-		}
-
-		new public bool Pre() {
-			if(
-				!enabled ||
-				!settings.Follow360.enabled ||
-				SceneUtil.isInMenu ||
-				!HookLeveldata.is360Level ||
-				HookLevelRotation.Instance == null ||
-				settings.type != Configuration.CameraType.Positionable
-			) {
-				Reset();
-
-				return true;
+				return Quaternion.identity;
 			}
 
-			if(rotationApplier == null) {
-				rotationApplier = cam.transformchain.AddOrGet("Follow360", TransformerOrders.Follow360);
-				rotationApplier.applyAsAbsolute = true;
-			}
+			var target = level.targetRotation;
+			currentRotateAmount = Math.Abs(Mathf.DeltaAngle(currentRotateAmount, target)) > 0.3f
+				? Mathf.LerpAngle(currentRotateAmount, target, Time.deltaTime * settings.Follow360.smoothing)
+				: target;
 
-			if(HookLevelRotation.Instance.targetRotation != 0f) {
-				if(currentRotateAmount == HookLevelRotation.Instance.targetRotation)
-					return true;
-
-				var rotateStep = HookLevelRotation.Instance.targetRotation;
-
-				// Make sure we dont spam unnecessary calculations / rotation steps for the last little bit
-				if(Math.Abs(currentRotateAmount - HookLevelRotation.Instance.targetRotation) > 0.3f)
-					rotateStep = Mathf.LerpAngle(currentRotateAmount, HookLevelRotation.Instance.targetRotation, Time.deltaTime * settings.Follow360.smoothing);
-
-				var rot = Quaternion.Euler(0, rotateStep, 0);
-
-				rotationApplier.position = rot * (cam.transformer.position - HookRoomAdjust.position) + HookRoomAdjust.position;
-
-				rotationApplier.position -= cam.transformer.position;
-
-				if(settings.type == Configuration.CameraType.Positionable) {
-					rotationApplier.rotation = rot;
-				} else {
-					rotationApplier.rotation = Quaternion.identity;
-				}
-
-				currentRotateAmount = rotateStep;
-			}
-
-			return true;
+			return Quaternion.Euler(0, currentRotateAmount, 0);
 		}
 	}
 }

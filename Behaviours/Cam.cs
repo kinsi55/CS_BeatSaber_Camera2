@@ -1,12 +1,10 @@
 ﻿using Camera2.Configuration;
 using Camera2.HarmonyPatches;
-using Camera2.Interfaces;
 using Camera2.Middlewares;
 using Camera2.UI;
 using Camera2.Utils;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Camera2.Behaviours {
@@ -27,36 +25,15 @@ namespace Camera2.Behaviours {
 		internal CameraDesktopView previewImage { get; private set; } = null;
 		internal PositionableCam worldCam { get; private set; } = null;
 
-		internal IMHandler[] middlewares { get; private set; }
+		Smoothfollow follow;
+		readonly Follow360 follow360 = new Follow360();
+		internal MovementScriptProcessor movementScript { get; private set; }
 
-		internal Transformer transformer;
 		internal TransformChain transformchain;
 
 		public void Awake() {
 			DontDestroyOnLoad(gameObject);
 		}
-
-		ParentShield shield;
-		public void SetOrigin(Transform parent, bool startFromParentTransform = true, bool unparentOnDisable = true) {
-			if(transform.parent == parent)
-				return;
-
-			if(parent == null) {
-				transform.parent = null;
-
-				DontDestroyOnLoad(gameObject);
-			} else {
-				if(shield == null)
-					shield = new GameObject($"Cam2_{name}_Parenter").AddComponent<ParentShield>();
-
-				shield.Init(this, parent, !startFromParentTransform);
-
-				transform.SetParent(shield.transform, !startFromParentTransform);
-			}
-
-			settings.ApplyPositionAndRotation();
-		}
-
 
 		internal void UpdateRenderTextureAndView() {
 			var w = (int)Math.Round(settings.viewRect.width * Screen.width * settings.renderScale);
@@ -103,7 +80,8 @@ namespace Camera2.Behaviours {
 		}
 
 		static readonly HashSet<string> CameraBehavioursToDestroy = new HashSet<string>() { 
-			"AudioListener", "LIV", "MainCamera", "MeshCollider", "TrackedPoseDriver", "DepthTextureController"
+			"AudioListener", "LIV", "MeshCollider", "TrackedPoseDriver", "DepthTextureController",
+			"FirstPersonFlyingController", "SimpleCameraController"
 		};
 
 		public void Init(string name, CameraDesktopView presentor = null, bool loadConfig = false, bool rename = false) {
@@ -118,8 +96,19 @@ namespace Camera2.Behaviours {
 			this.name = name;
 			previewImage = presentor;
 
-			var camClone = Instantiate(SceneUtil.GetMainCameraButReally(), Vector3.zero, Quaternion.identity, transform);
+			var camClone = Instantiate(HookMainCamera.current.gameObject, Vector3.zero, Quaternion.identity, transform);
 			camClone.name = "Cam";
+
+			// CamManager keeps the root inactive. MainCamera.Awake and OnEnable
+			// would register this clone as LIV's headset camera (#140).
+			DestroyImmediate(camClone.GetComponent<MainCamera>());
+
+			while(camClone.transform.childCount > 0)
+				DestroyImmediate(camClone.transform.GetChild(0).gameObject);
+
+			foreach(var component in camClone.GetComponents<Component>())
+				if(component != null && CameraBehavioursToDestroy.Contains(component.GetType().Name))
+					DestroyImmediate(component);
 
 			UCamera = camClone.GetComponent<Camera>();
 			UCamera.farClipPlane = 5000f;
@@ -129,24 +118,7 @@ namespace Camera2.Behaviours {
 			UCamera.stereoTargetEye = StereoTargetEyeMask.None;
 			UpdateDepthTextureActive();
 
-			transformchain = new TransformChain(transform, UCamera.transform);
-			transformer = transformchain.AddOrGet("Position", TransformerOrders.PositionOffset, false);
-
-
-			foreach(Transform child in camClone.transform)
-				Destroy(child.gameObject);
-
-			foreach(var component in camClone.GetComponents<Behaviour>())
-				if(CameraBehavioursToDestroy.Contains(component.GetType().Name)) DestroyImmediate(component);
-
-
-			//Cloning post process stuff to make it controlable on a per camera basis
-			//BloomShite.InstantiateBloomForCamera(UCamera).tag = null;
-			//typeof(VisualEffectsController)
-			//.GetField("_depthTextureEnabled", BindingFlags.Instance | BindingFlags.NonPublic)
-			//.SetValue(camClone.GetComponent<VisualEffectsController>(), new BoolSO() { value = UCamera.depthTextureMode != DepthTextureMode.None });
-
-
+			transformchain = new TransformChain(UCamera.transform);
 
 			worldCam = new GameObject("WorldCam").AddComponent<PositionableCam>();
 			worldCam.transform.parent = camClone.transform;
@@ -154,53 +126,19 @@ namespace Camera2.Behaviours {
 			settings = new CameraSettings(this);
 			settings.Load(loadConfig);
 
-
-			middlewares = new[] {
-				MakeMiddleware<Multiplayer>(),
-				MakeMiddleware<Smoothfollow>(),
-				MakeMiddleware<ModmapExtensions>(),
-				MakeMiddleware<Follow360>(),
-				MakeMiddleware<MovementScriptProcessor>(),
-				MakeMiddleware<VMCAvatar>()
-			};
-
+			follow = new Smoothfollow(settings);
+			movementScript = new MovementScriptProcessor(this);
 			camClone.AddComponent<CamPostProcessor>().Init(this);
 		}
 
-		private IMHandler MakeMiddleware<T>() where T : CamMiddleware, IMHandler {
-			return gameObject.AddComponent<T>().Init(this);
-		}
-
 		private void LateUpdate() {
-			PrepareMiddlewaredRender();
-		}
+			UCamera.enabled = follow.TryGetPose(out transformchain.origin);
+			if(!UCamera.enabled)
+				return;
 
-		internal bool PrepareMiddlewaredRender() {
-			if(!UCamera || !renderTexture || middlewares == null)
-				return false;
-
-			var shouldRender = true;
-			foreach(var t in middlewares) {
-				if(t.Pre())
-					continue;
-
-				shouldRender = false;
-				break;
-			}
-
-			UCamera.enabled = shouldRender;
-
-			if(!shouldRender)
-				return false;
-
+			transformchain.origin.rotation *= follow360.GetRotation(settings);
+			movementScript.Apply();
 			transformchain.Calculate();
-
-			return true;
-		}
-
-		internal void PostprocessCompleted() {
-			foreach(var t in middlewares)
-				t.Post();
 		}
 
 		private void OnEnable() {
@@ -210,6 +148,10 @@ namespace Camera2.Behaviours {
 		}
 
 		private void OnDisable() {
+			follow.Reset();
+			follow360.Reset();
+			movementScript.Reset();
+
 			if(previewImage != null)
 				previewImage.gameObject.SetActive(false);
 
@@ -222,7 +164,6 @@ namespace Camera2.Behaviours {
 			gameObject.SetActive(false);
 
 			if(previewImage != null) Destroy(previewImage.gameObject);
-			if(shield != null) Destroy(shield.gameObject);
 			Destroy(gameObject);
 		}
 	}

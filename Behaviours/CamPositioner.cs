@@ -35,7 +35,6 @@ namespace Camera2.Behaviours {
 			if(controller == null)
 				return;
 
-			//TODO: I should probably move this to use a Transformer...
 			grabbedCamera = camera;
 			camTransform = camera.UCamera.transform;
 
@@ -48,12 +47,10 @@ namespace Camera2.Behaviours {
 		public void Update() {
 			if(grabbedCamera != null) {
 				if(controller != null && grabbedCamera.worldCam.isActiveAndEnabled) {
-					var p = controller.transform.TransformPoint(grabStartPos);
-					var r = (controller.rotation * grabStartRot).eulerAngles;
-
-					//grabbedCamera.transformchain.BacktrackTo(grabbedCamera.transformer, ref p, ref r);
-
-					grabbedCamera.transformer.position = p;
+					var pose = grabbedCamera.transformchain.ToOffset(new Pose(
+						controller.transform.TransformPoint(grabStartPos), controller.rotation * grabStartRot));
+					grabbedCamera.transformchain.offset.position = pose.position;
+					var r = pose.rotation.eulerAngles;
 					void snap(ref float a, float snap = 4f, float step = 45f) {
 						var l = a % step;
 
@@ -62,11 +59,10 @@ namespace Camera2.Behaviours {
 						else if(l >= step - snap)
 							a += step - l;
 					}
-					//grabbedCamera.transformer.rotation = r;
 					snap(ref r.x);
 					snap(ref r.y);
 					snap(ref r.z);
-					grabbedCamera.transformer.rotation = Quaternion.Euler(r.x, r.y, r.z);
+					grabbedCamera.transformchain.offset.rotation = Quaternion.Euler(r.x, r.y, r.z);
 
 					grabbedCamera.transformchain.Calculate();
 
@@ -81,8 +77,8 @@ namespace Camera2.Behaviours {
 		private static void FinishCameraMove() {
 			if(grabbedCamera == null) return;
 
-			grabbedCamera.settings.targetPos = grabbedCamera.transformer.position;
-			grabbedCamera.settings.targetRot = grabbedCamera.transformer.rotation.eulerAngles;
+			grabbedCamera.settings.targetPos = grabbedCamera.transformchain.offset.position;
+			grabbedCamera.settings.targetRot = grabbedCamera.transformchain.offset.rotation.eulerAngles;
 
 			grabbedCamera.settings.ApplyPositionAndRotation();
 
