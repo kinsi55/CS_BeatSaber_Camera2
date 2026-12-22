@@ -7,7 +7,6 @@ using Camera2.Utils;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using System;
-using System.Diagnostics;
 using System.Linq;
 using UnityEngine;
 
@@ -141,22 +140,23 @@ namespace Camera2.Configuration {
 
 			ApplyPositionAndRotation();
 			ApplyLayerBitmask();
-			cam.UpdateRenderTextureAndView();
-			cam.ShowWorldCamIfNecessary();
+			cam.UpdateDepthTextureActive();
+			if(cam.isActiveAndEnabled)
+				cam.UpdateWorldCameraVisibility();
+
 			isLoaded = true;
+			cam.UpdateRenderTextureAndView();
 		}
 
 		public void Save() {
 			if(cam == null)
 				return;
-			var x = overrideToken; overrideToken = null;
 			try {
 				System.IO.File.WriteAllText(cam.configPath, JsonConvert.SerializeObject(this, Formatting.Indented));
 			} catch(Exception ex) {
 				Plugin.Log.Error($"Failed to save Config for Camera {cam.name}:");
 				Plugin.Log.Error(ex);
 			}
-			overrideToken = x;
 		}
 
 		public void Reload() {
@@ -165,7 +165,9 @@ namespace Camera2.Configuration {
 		}
 
 		public void ApplyPositionAndRotation() {
-			cam.transformchain.offset = new Pose(targetPos, Quaternion.Euler(targetRot));
+			cam.transformchain.offset = new Pose(
+				overrideToken?.position ?? targetPos,
+				Quaternion.Euler(overrideToken?.rotation ?? targetRot));
 
 			// Force pivoting offset for 360 Levels - Non-Pivoting offset on 360 levels just looks outright trash
 			cam.transformchain.absoluteOffset = type != CameraType.Positionable && !Smoothfollow.pivotingOffset && !HookLeveldata.is360Level;
@@ -205,19 +207,6 @@ namespace Camera2.Configuration {
 				cam.UCamera.cullingMask = (int)maskBuilder;
 		}
 
-		public void Unoverriden(Action accessor) {
-			var x = overrideToken; overrideToken = null;
-			try {
-				accessor();
-			} catch(Exception ex) {
-				throw ex;
-			} finally {
-				overrideToken = x;
-			}
-		}
-
-
-
 		private CameraType _type = CameraType.FirstPerson;
 		[JsonConverter(typeof(StringEnumConverter))]
 		public CameraType type {
@@ -227,7 +216,7 @@ namespace Camera2.Configuration {
 
 				if(!isLoaded)
 					return;
-				cam.ShowWorldCamIfNecessary();
+				cam.UpdateWorldCameraVisibility();
 				ApplyLayerBitmask();
 				// Pos / Rot is applied differently depending on if its a FP or TP cam
 				ApplyPositionAndRotation();
@@ -241,7 +230,7 @@ namespace Camera2.Configuration {
 			set {
 				_worldCamVisibility = value;
 				if(isLoaded)
-					cam.ShowWorldCamIfNecessary();
+					cam.UpdateWorldCameraVisibility();
 			}
 		}
 
@@ -252,7 +241,7 @@ namespace Camera2.Configuration {
 			get => _previewScreenSize;
 			set {
 				_previewScreenSize = Mathf.Clamp(value, 0.3f, 3f);
-				if(isLoaded && cam.worldCam != null)
+				if(isLoaded)
 					cam.worldCam.SetPreviewPositionAndSize();
 			}
 		}
@@ -262,7 +251,7 @@ namespace Camera2.Configuration {
 			get => _worldCamUnderScreen;
 			set {
 				_worldCamUnderScreen = value;
-				if(isLoaded && cam.worldCam != null)
+				if(isLoaded)
 					cam.worldCam.SetPreviewPositionAndSize();
 			}
 		}
@@ -270,11 +259,16 @@ namespace Camera2.Configuration {
 		public bool ShouldSerializepreviewScreenSize() => type == CameraType.Positionable;
 		public bool ShouldSerializeworldCamUnderScreen() => type == CameraType.Positionable;
 
-		private float _FOV;
+		float configuredFOV;
 		public float FOV {
-			get => overrideToken?.FOV ?? _FOV;
-			set { _FOV = cam.UCamera.fieldOfView = value; cam.UCamera.orthographicSize = _FOV * 0.0333f; }
+			get => configuredFOV;
+			set {
+				configuredFOV = cam.UCamera.fieldOfView = value;
+				cam.UCamera.orthographicSize = value * 0.0333f;
+			}
 		}
+
+		internal float effectiveFOV => overrideToken?.FOV ?? FOV;
 
 		public int layer {
 			get => (int)cam.UCamera.depth;
@@ -290,8 +284,7 @@ namespace Camera2.Configuration {
 			get => _antiAliasing;
 			set {
 				_antiAliasing = Mathf.Clamp(value, 1, 8);
-				if(isLoaded)
-					cam.UpdateRenderTextureAndView();
+				cam.UpdateRenderTextureAndView();
 			}
 		}
 
@@ -300,8 +293,7 @@ namespace Camera2.Configuration {
 			get => _renderScale;
 			set {
 				_renderScale = Mathf.Clamp(value, 0.2f, 3f);
-				if(isLoaded)
-					cam.UpdateRenderTextureAndView();
+				cam.UpdateRenderTextureAndView();
 			}
 		}
 
@@ -379,8 +371,7 @@ namespace Camera2.Configuration {
 
 			_viewRectCfg = viewRect;
 
-			if(isLoaded)
-				cam.UpdateRenderTextureAndView();
+			cam.UpdateRenderTextureAndView();
 		}
 
 		internal bool isScreenLocked {
@@ -399,13 +390,10 @@ namespace Camera2.Configuration {
 		public bool ShouldSerializeSmoothfollow() => type != CameraType.Positionable;
 		public bool ShouldSerializeVMCProtocol() => type == CameraType.Positionable;
 
-		private Vector3 _targetPos = Vector3.zero;
-		private Vector3 _targetRot = Vector3.zero;
-
 		[JsonConverter(typeof(Vector3Converter))]
-		public Vector3 targetPos { get => overrideToken?.position ?? _targetPos; set { _targetPos = value; } }
+		public Vector3 targetPos;
 		[JsonConverter(typeof(Vector3Converter))]
-		public Vector3 targetRot { get => overrideToken?.rotation ?? _targetRot; set { _targetRot = value; } }
+		public Vector3 targetRot;
 
 		public Settings_MovementScript MovementScript { get; private set; } = new Settings_MovementScript();
 

@@ -50,7 +50,7 @@ namespace Camera2.Managers {
 			if(sceneName == null)
 				sceneName = SceneUtil.currentScene.name;
 
-			if(sceneName == "EmptyTransition" || sceneName == "ShaderWarmup" || sceneName == "ShaderWarmup")
+			if(sceneName == "EmptyTransition" || sceneName == "ShaderWarmup")
 				return;
 
 			if(!disabledSceneNames.Contains(sceneName)) {
@@ -86,30 +86,25 @@ namespace Camera2.Managers {
 #endif
 				SwitchToScene(FindSceneToUse(toLookup), forceReload);
 			} else {
-				SwitchToCamlist(null, false);
+				SwitchToCamlist(null);
 				loadedScene = null;
 			}
 		}
 
 		public static void SwitchToScene(SceneTypes scene, bool forceReload = false) {
-			if(!settings.scenes.ContainsKey(scene))
+			if(!settings.scenes.TryGetValue(scene, out var cameras))
 				return;
 
 #if DEBUG
 			Plugin.Log.Info($"Switching to scene {scene}");
-			Plugin.Log.Info($"Cameras: {string.Join(", ", settings.scenes[scene])}");
+			Plugin.Log.Info($"Cameras: {string.Join(", ", cameras)}");
 #endif
 			if(loadedScene == scene && !forceReload && !isOnCustomScene)
 				return;
 
 			loadedScene = scene;
 
-			var toLoad = settings.scenes[scene];
-
-			if(scene == SceneTypes.Menu && toLoad.Count == 0)
-				toLoad = CamManager.cams.Keys.ToList();
-
-			SwitchToCamlist(toLoad);
+			SwitchToCamlist(cameras);
 			isOnCustomScene = false;
 			UI.SpaghettiUI.scenesSwitchUI.Update(0, false);
 		}
@@ -126,25 +121,10 @@ namespace Camera2.Managers {
 			SwitchToCamlist(s);
 		}
 
-		private static void SwitchToCamlist(List<string> cams, bool activateAllWhenEmpty = true) {
-			if(cams?.Count == 0)
-				cams = null;
-
-			/*
-			 * Intentionally checking != false, this way if cams is null OR
-			 * it contains it, the cam will be activated, only if its
-			 * a non-empty scene we want to hide cams that are not in it
-			 */
-			foreach(var cam in CamManager.cams) {
-				if(cam.Value == null)
-					continue;
-
-				var isContained = cams?.Contains(cam.Key);
-
-				var camShouldBeActive = (activateAllWhenEmpty && isContained != false) || isContained == true || UI.SettingsView.cam == cam.Value;
-
-				cam.Value.gameObject.SetActive(camShouldBeActive);
-			}
+		// An empty list shows all cameras. A disabled scene passes null.
+		static void SwitchToCamlist(List<string> cameras) {
+			foreach(var cam in CamManager.cams.Values)
+				cam.gameObject.SetActive(cameras?.Count == 0 || cameras?.Contains(cam.name) == true || UI.SettingsView.cam == cam);
 		}
 
 		private static SceneTypes FindSceneToUse(IEnumerable<SceneTypes> types) {

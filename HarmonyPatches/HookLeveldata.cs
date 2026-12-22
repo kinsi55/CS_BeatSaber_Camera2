@@ -9,8 +9,6 @@ using System.Reflection;
 namespace Camera2.HarmonyPatches {
 	[HarmonyPatch]
 	static class HookLeveldata {
-		public static BeatmapLevel beatmapLevel;
-		public static GameplayModifiers gameplayModifiers;
 		public static bool is360Level = false;
 		public static bool isModdedMap = false;
 		public static bool isWallMap = false;
@@ -32,13 +30,10 @@ namespace Camera2.HarmonyPatches {
 		}
 
 		[HarmonyPostfix]
-		static void Postfix(BeatmapKey beatmapKey, BeatmapLevel beatmapLevel, GameplayModifiers gameplayModifiers) {
+		static void Postfix(BeatmapKey beatmapKey) {
 #if DEBUG
 			Plugin.Log.Info("Got level data!");
 #endif
-			HookLeveldata.beatmapLevel = beatmapLevel;
-			HookLeveldata.gameplayModifiers = gameplayModifiers;
-
 			isModdedMap = ModMapUtil.IsModdedMap(beatmapKey);
 			is360Level = beatmapKey.beatmapCharacteristic.containsRotationEvents;
 			isWallMap = ModMapUtil.IsProbablyWallmap(beatmapKey);
@@ -46,7 +41,6 @@ namespace Camera2.HarmonyPatches {
 
 		internal static void Reset() {
 			is360Level = isModdedMap = isWallMap = false;
-			beatmapLevel = null;
 		}
 	}
 }

@@ -49,7 +49,7 @@ namespace Camera2.VMC {
 				p[4] = rev(camera.transformchain.rotation.y);
 				p[5] = rev(camera.transformchain.rotation.z);
 				p[6] = rev(camera.transformchain.rotation.w);
-				p[7] = rev(camera.settings.FOV);
+				p[7] = rev(camera.settings.effectiveFOV);
 			}
 
 			_socket.Send(buf);

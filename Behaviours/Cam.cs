@@ -36,6 +36,9 @@ namespace Camera2.Behaviours {
 		}
 
 		internal void UpdateRenderTextureAndView() {
+			if(!settings.isLoaded)
+				return;
+
 			var w = (int)Math.Round(settings.viewRect.width * Screen.width * settings.renderScale);
 			var h = (int)Math.Round(settings.viewRect.height * Screen.height * settings.renderScale);
 
@@ -58,21 +61,16 @@ namespace Camera2.Behaviours {
 			worldCam.SetSource(this);
 		}
 
-		internal void ShowWorldCamIfNecessary() {
-			if(worldCam == null)
-				return;
-
-			bool doShowCam =
-				settings.type == Configuration.CameraType.Positionable &&
-				settings.worldCamVisibility != WorldCamVisibility.Hidden &&
-				(settings.worldCamVisibility != WorldCamVisibility.HiddenWhilePlaying || !SceneUtil.isSongPlaying);
-
-			worldCam.gameObject.SetActive(doShowCam || (UI.SettingsView.cam == this && settings.type == Configuration.CameraType.Positionable));
+		internal void UpdateWorldCameraVisibility() {
+			var visibility = settings.worldCamVisibility;
+			worldCam.gameObject.SetActive(settings.type == Configuration.CameraType.Positionable && (
+				SettingsView.cam == this || visibility == WorldCamVisibility.Visible ||
+				visibility == WorldCamVisibility.HiddenWhilePlaying && !SceneUtil.isSongPlaying));
 		}
 
 		internal void UpdateDepthTextureActive() {
-			if(UCamera != null)
-				UCamera.depthTextureMode = HookSettingsManager.useDepthTexture || settings?.PostProcessing.forceDepthTexture == true ? DepthTextureMode.Depth : DepthTextureMode.None;
+			UCamera.depthTextureMode = HookSettingsManager.useDepthTexture || settings.PostProcessing.forceDepthTexture
+				? DepthTextureMode.Depth : DepthTextureMode.None;
 		}
 
 		static readonly HashSet<string> CameraBehavioursToDestroy = new HashSet<string>() { 
@@ -103,7 +101,6 @@ namespace Camera2.Behaviours {
 			UCamera.tag = "Untagged";
 			UCamera.clearFlags = CameraClearFlags.SolidColor;
 			UCamera.stereoTargetEye = StereoTargetEyeMask.None;
-			UpdateDepthTextureActive();
 
 			transformchain = new TransformChain(UCamera.transform);
 
@@ -125,12 +122,12 @@ namespace Camera2.Behaviours {
 
 			transformchain.origin.rotation *= follow360.GetRotation(settings);
 			movementScript.Apply();
-			transformchain.Calculate();
+			transformchain.Calculate(movementScript.fromOrigin);
 		}
 
 		private void OnEnable() {
 			CamManager.customScreen.Invalidate();
-			ShowWorldCamIfNecessary();
+			UpdateWorldCameraVisibility();
 		}
 
 		private void OnDisable() {
@@ -139,7 +136,6 @@ namespace Camera2.Behaviours {
 			movementScript.Reset();
 
 			CamManager.customScreen.Invalidate();
-			ShowWorldCamIfNecessary();
 		}
 
 		private void OnDestroy() => Destroy(renderTexture);

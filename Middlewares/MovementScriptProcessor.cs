@@ -39,6 +39,8 @@ namespace Camera2.Middlewares {
 
 		float lastAnimTime = 0;
 
+		public bool fromOrigin => loadedScript != null && settings.MovementScript.fromOrigin;
+
 		Frame targetFrame => loadedScript.frames[frameIndex];
 
 		public void Reset() {
@@ -47,15 +49,13 @@ namespace Camera2.Middlewares {
 				return;
 
 			cam.transformchain.movement = Pose.identity;
-			if(settings.MovementScript.fromOrigin)
-				settings.ApplyPositionAndRotation();
 
 			currentAnimationTime = 0f;
 			lastAnimTime = 0;
 			loadedScript = null;
 			frameIndex = 0;
 			lastFov = 0f;
-			cam.UCamera.fieldOfView = settings.FOV;
+			cam.UCamera.fieldOfView = settings.effectiveFOV;
 #if DEBUG
 			Plugin.Log.Info($"Resetting MovementScriptProcessor of camera {cam.name}");
 #endif
@@ -100,9 +100,6 @@ namespace Camera2.Middlewares {
 			} else {
 				currentAnimationTime += Time.deltaTime;
 			}
-
-			if(settings.MovementScript.fromOrigin)
-				cam.transformchain.offset = Pose.identity;
 
 			if(currentAnimationTime > loadedScript.scriptDuration) {
 				if(!loadedScript.loop)

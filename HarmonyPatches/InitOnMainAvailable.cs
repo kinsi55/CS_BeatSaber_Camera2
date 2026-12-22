@@ -7,14 +7,11 @@ namespace Camera2.HarmonyPatches {
 		static bool initialized;
 
 		static void Postfix() {
-			if(!initialized) {
-				initialized = true;
-				CamManager.Init();
+			if(initialized)
 				return;
-			}
 
-			foreach(var cam in CamManager.cams.Values)
-				cam.UpdateDepthTextureActive();
+			initialized = true;
+			CamManager.Init();
 		}
 	}
 }

@@ -29,7 +29,7 @@ namespace Camera2.HarmonyPatches {
 #if DEBUG
 			Plugin.Log.Info("AudioTimeSyncController.Pause/Resume()");
 #endif
-			CamManager.ApplyCameraValues(worldCam: true);
+			CamManager.UpdateWorldCameraVisibility();
 		}
 	}
 }

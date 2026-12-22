@@ -143,26 +143,15 @@ namespace Camera2.UI {
 			}
 		}
 		internal WorldCamVisibility worldCamVisibility { get => cam.settings.worldCamVisibility; set { cam.settings.worldCamVisibility = value; } }
-		internal float FOV { get => cam.settings.FOV; set { cam.settings.FOV = value; } }
+		internal float FOV { get => cam.settings.effectiveFOV; set { cam.settings.FOV = value; } }
 		internal float renderScale { get => cam.settings.renderScale; set { cam.settings.renderScale = value; } }
 		internal int antiAliasing { get => cam.settings.antiAliasing; set { cam.settings.antiAliasing = value; } }
 		internal float previewSize { get => cam.settings.previewScreenSize; set { cam.settings.previewScreenSize = value; } }
 
 		internal float zOffset {
-			get {
-				float ret = 0f;
-				cam.settings.Unoverriden(delegate () {
-					ret = cam.settings.targetPos.z;
-				});
-				return ret;
-			}
+			get => cam.settings.targetPos.z;
 			set {
-				cam.settings.Unoverriden(delegate () {
-					var x = cam.settings.targetPos;
-					x.z = value;
-
-					cam.settings.targetPos = x;
-				});
+				cam.settings.targetPos.z = value;
 				cam.settings.ApplyPositionAndRotation();
 			}
 		}
@@ -262,23 +251,13 @@ namespace Camera2.UI {
 		}
 
 		internal float xRotation {
-			get {
-				float ret = 0f;
-				cam.settings.Unoverriden(delegate () {
-					ret = cam.settings.targetRot.x;
-				});
-				return ret;
-			}
+			get => cam.settings.targetRot.x;
 			set {
-				cam.settings.Unoverriden(delegate () {
-					var x = cam.settings.targetRot;
-					x.x = value;
-
-					cam.settings.targetRot = x;
-				});
+				cam.settings.targetRot.x = value;
 				cam.settings.ApplyPositionAndRotation();
 			}
 		}
+
 		internal bool misc_pivotingOffset {
 			get => cam.settings.Smoothfollow.pivotingOffset; set { cam.settings.Smoothfollow.pivotingOffset = value; }
 		}
@@ -332,12 +311,10 @@ namespace Camera2.UI {
 			ScenesManager.LoadGameScene(forceReload: true);
 
 			CamManager.customScreen.Invalidate();
-			CamManager.ApplyCameraValues(worldCam: true);
+			CamManager.UpdateWorldCameraVisibility();
 
 			if(cam == null)
 				return true;
-
-			cam.gameObject.SetActive(true);
 
 			ToggleSettingVisibility();
 
@@ -460,8 +437,6 @@ namespace Camera2.UI {
 
 		void AddCam(Cam2 cam) {
 			cam.settings.ApplyPositionAndRotation();
-			cam.settings.ApplyLayerBitmask();
-			cam.UpdateRenderTextureAndView();
 
 			listData.Insert(0, new CamListCellWrapper(cam));
 			UpdateCamListUI();
@@ -629,7 +604,6 @@ namespace Camera2.UI {
 
 		protected override void BackButtonWasPressed(ViewController topViewController) {
 			settingsView.SetCam(null);
-			ScenesManager.LoadGameScene(forceReload: true);
 			BeatSaberUI.MainFlowCoordinator.DismissFlowCoordinator(this, null, ViewController.AnimationDirection.Horizontal);
 		}
 	}

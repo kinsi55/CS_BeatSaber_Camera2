@@ -68,12 +68,9 @@ namespace Camera2.Managers {
 			ScenesManager.settings.Load();
 		}
 
-		public static void ApplyCameraValues(bool bitMask = false, bool worldCam = false, bool posRot = false) {
-			foreach(var cam in cams.Values) {
-				if(bitMask) cam.settings.ApplyLayerBitmask();
-				if(worldCam) cam.ShowWorldCamIfNecessary();
-				if(posRot) cam.settings.ApplyPositionAndRotation();
-			}
+		public static void UpdateWorldCameraVisibility() {
+			foreach(var cam in cams.Values)
+				cam.UpdateWorldCameraVisibility();
 		}
 
 		public static Cam2 InitCamera(string name, bool loadConfig = true, bool reload = false) {

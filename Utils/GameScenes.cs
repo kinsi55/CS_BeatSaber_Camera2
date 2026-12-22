@@ -46,7 +46,11 @@ namespace Camera2.Utils {
 				CamManager.customScreen.gameObject.SetActive(!ScenesManager.disabledSceneNames.Contains(newScene.name));
 
 			// Updating the bitmask on scene change to allow for things like the auto wall toggle
-			CamManager.ApplyCameraValues(bitMask: true, worldCam: true, posRot: true);
+			foreach(var cam in CamManager.cams.Values) {
+				cam.settings.ApplyLayerBitmask();
+				cam.UpdateWorldCameraVisibility();
+				cam.settings.ApplyPositionAndRotation();
+			}
 
 			GlobalFPSCap.ApplyFPSCap();
 		}
@@ -56,7 +60,7 @@ namespace Camera2.Utils {
 			ScoresaberUtil.UpdateIsInReplay();
 
 			TransparentWalls.MakeWallsOpaqueForMainCam();
-			CamManager.ApplyCameraValues(worldCam: true);
+			CamManager.UpdateWorldCameraVisibility();
 
 			if(CamManager.cams.Values.Any(x => !x.settings.visibleObjects.Floor)) {
 				// Move the plattform stuff to the correct layer because beat games didnt

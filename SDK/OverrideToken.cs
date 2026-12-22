@@ -42,8 +42,8 @@ namespace Camera2.SDK {
 		private OverrideToken(Cam2 cam) {
 			this.cam = cam;
 			camName = cam.name;
-			position = new Vector3(cam.settings.targetPos.x, cam.settings.targetPos.y, cam.settings.targetPos.z);
-			rotation = new Vector3(cam.settings.targetRot.x, cam.settings.targetRot.y, cam.settings.targetRot.z);
+			position = cam.settings.targetPos;
+			rotation = cam.settings.targetRot;
 			_FOV = cam.settings.FOV;
 			visibleObjects = cam.settings.visibleObjects.GetCopy();
 
@@ -64,8 +64,7 @@ namespace Camera2.SDK {
 			if(isValid) {
 				cam.settings.overrideToken = null;
 
-				// Trigger setter for update
-				cam.settings.FOV = cam.settings.FOV;
+				cam.UCamera.fieldOfView = cam.settings.FOV;
 				cam.settings.ApplyPositionAndRotation();
 				cam.settings.ApplyLayerBitmask();
 			}

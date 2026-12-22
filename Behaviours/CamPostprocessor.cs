@@ -10,7 +10,8 @@ namespace Camera2.Behaviours {
 			get => _forceDepthTexture;
 			set {
 				_forceDepthTexture = value;
-				settings.cam.UpdateDepthTextureActive();
+				if(settings.isLoaded)
+					settings.cam.UpdateDepthTextureActive();
 			}
 		}
 	}
