@@ -1,0 +1,17 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+public static class BuildBundle {
+	public static void Run() {
+		Directory.CreateDirectory("Output");
+		var bundle = new AssetBundleBuild {
+			assetBundleName = "camera2utils",
+			assetNames = Directory.GetFiles("Assets", "*.shader")
+		};
+		if(!BuildPipeline.BuildAssetBundles("Output", new[] { bundle },
+			BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode,
+			BuildTarget.StandaloneWindows64))
+			throw new System.Exception("Failed to build camera2utils");
+	}
+}
