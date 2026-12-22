@@ -51,8 +51,6 @@ namespace Camera2.Utils {
 				cam.UpdateWorldCameraVisibility();
 				cam.settings.ApplyPositionAndRotation();
 			}
-
-			GlobalFPSCap.ApplyFPSCap();
 		}
 
 		public static void SongStarted(AudioTimeSyncController controller) {

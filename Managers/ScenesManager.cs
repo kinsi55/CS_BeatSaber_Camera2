@@ -43,6 +43,8 @@ namespace Camera2.Managers {
 
 		static IEnumerator LoadGameSceneNextFrame(string sceneName = null) {
 			yield return null;
+			// SiraUtil resets targetFrameRate after disabling FPFC.
+			GlobalFPSCap.ApplyFPSCap();
 			LoadGameScene(sceneName);
 		}
 
@@ -122,9 +124,10 @@ namespace Camera2.Managers {
 		}
 
 		// An empty list shows all cameras. A disabled scene passes null.
-		static void SwitchToCamlist(List<string> cameras) {
+		// Vivify's Harmony patch binds to the parameter name.
+		static void SwitchToCamlist(List<string> cams) {
 			foreach(var cam in CamManager.cams.Values)
-				cam.gameObject.SetActive(cameras?.Count == 0 || cameras?.Contains(cam.name) == true || UI.SettingsView.cam == cam);
+				cam.gameObject.SetActive(cams?.Count == 0 || cams?.Contains(cam.name) == true || UI.SettingsView.cam == cam);
 		}
 
 		private static SceneTypes FindSceneToUse(IEnumerable<SceneTypes> types) {

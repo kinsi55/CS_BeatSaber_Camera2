@@ -26,7 +26,7 @@ namespace Camera2.HarmonyPatches {
 			return displays.Find(display => display.running);
 		}
 
-		[HarmonyPostfix, HarmonyPatch(typeof(MainSystemInit), nameof(MainSystemInit.Init))]
+		[HarmonyPostfix, HarmonyPatch(typeof(SettingsApplicatorSO), nameof(SettingsApplicatorSO.ApplyGraphicSettings))]
 		public static void ApplyFPSCap() {
 			var display = GetActiveVrDevice();
 			bool inVR = display != null && (oculus != null

@@ -8,6 +8,11 @@ namespace Camera2.HarmonyPatches {
 		public static MainCamera current => instance != null && instance.isActiveAndEnabled ? instance : null;
 		public static Transform playerSpace => current?.transform.parent;
 
-		static void Postfix(MainCamera __instance) => instance = __instance;
+		static void Postfix(MainCamera __instance) {
+			instance = __instance;
+#if !DEBUG
+			__instance.GetComponent<Camera>().enabled = false;
+#endif
+		}
 	}
 }

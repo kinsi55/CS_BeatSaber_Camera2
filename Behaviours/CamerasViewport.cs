@@ -1,7 +1,6 @@
 using Camera2.HarmonyPatches;
 using Camera2.Managers;
 using Camera2.Utils;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -17,32 +16,28 @@ namespace Camera2.Behaviours {
 
 		void Awake() {
 			DontDestroyOnLoad(gameObject);
+			useGUILayout = false;
 			compositor = new DesktopCompositor();
 		}
 
-		void OnEnable() {
-			Invalidate();
-			StartCoroutine(Present());
-		}
+		void OnEnable() => Invalidate();
 
-		void OnDisable() {
-			StopAllCoroutines();
-			dragging = null;
-		}
+		void OnDisable() => dragging = null;
 
 		void OnDestroy() => compositor.Dispose();
 
 		public void Invalidate() => dirty = true;
 
-		IEnumerator Present() {
-			var endOfFrame = new WaitForEndOfFrame();
-			while(true) {
-				yield return endOfFrame;
-				if(dirty)
-					Rebuild();
+		void OnGUI() {
+			// Draw behind IMGUI overlays such as Runtime Unity Editor.
+			GUI.depth = int.MaxValue;
+			if(Event.current.type != EventType.Repaint)
+				return;
 
-				compositor.Present();
-			}
+			if(dirty)
+				Rebuild();
+
+			compositor.Present();
 		}
 
 		void Rebuild() {

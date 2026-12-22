@@ -104,13 +104,7 @@ namespace Camera2.Middlewares {
 					if(!replay.isInReplay)
 						continue;
 
-					// BeatLeader's SDK getters box both values via reflection.
-					if(HookBeatLeader.head != null && replay.name == "BeatLeaderReplayer")
-						HookBeatLeader.head.GetLocalPositionAndRotation(out result.position, out result.rotation);
-					else
-						result = new Pose(replay.localHeadPosition, replay.localHeadRotation);
-
-					result = Smooth(result, replay, PlayerSpace());
+					result = Smooth(new Pose(replay.localHeadPosition, replay.localHeadRotation), replay, PlayerSpace());
 					return true;
 				}
 			}

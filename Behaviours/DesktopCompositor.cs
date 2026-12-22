@@ -17,6 +17,9 @@ namespace Camera2.Behaviours {
 		public void Begin() {
 			commands.Clear();
 			commands.SetViewport(new Rect(0, 0, Screen.width, Screen.height));
+#if !DEBUG
+			commands.ClearRenderTarget(false, true, Color.black);
+#endif
 			commands.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.Ortho(0, 1, 0, 1, -1, 1));
 		}
 
@@ -28,11 +31,14 @@ namespace Camera2.Behaviours {
 		}
 
 		public void Present() {
-			// Built-in pipeline: draw to the desktop after all camera textures are ready.
+			// IMGUI can disable sRGB writes. Our camera shader outputs linear color.
 			var previous = RenderTexture.active;
+			var previousSRGB = GL.sRGBWrite;
 			RenderTexture.active = null;
+			GL.sRGBWrite = QualitySettings.activeColorSpace == ColorSpace.Linear;
 			Graphics.ExecuteCommandBuffer(commands);
 			RenderTexture.active = previous;
+			GL.sRGBWrite = previousSRGB;
 		}
 
 		public void Dispose() {
