@@ -27,6 +27,7 @@ namespace Camera2.Middlewares {
 		static System.Random randomSource = new System.Random();
 
 		MovementScript loadedScript = null;
+		bool noMatchingScripts;
 		float currentAnimationTime = 0f;
 
 
@@ -41,6 +42,7 @@ namespace Camera2.Middlewares {
 		Frame targetFrame => loadedScript.frames[frameIndex];
 
 		public void Reset() {
+			noMatchingScripts = false;
 			if(loadedScript == null)
 				return;
 
@@ -69,10 +71,15 @@ namespace Camera2.Middlewares {
 			}
 
 			if(loadedScript == null) {
+				if(noMatchingScripts)
+					return;
+
 				var possibleScripts = settings.MovementScript.scriptList.Where(MovementScriptManager.movementScripts.ContainsKey).ToArray();
 
-				if(possibleScripts.Length == 0)
+				if(possibleScripts.Length == 0) {
+					noMatchingScripts = true;
 					return;
+				}
 
 				var scriptToUse = possibleScripts[randomSource.Next(possibleScripts.Length)];
 

@@ -74,7 +74,7 @@ namespace Camera2.Middlewares {
 				if(space == null || (!settings.ModmapExtensions.moveWithMap && space.name == "NoodleRoomOffset"))
 					return true;
 
-				result = new Pose(space.position, space.rotation);
+				space.GetPositionAndRotation(out result.position, out result.rotation);
 				return true;
 			}
 
@@ -88,14 +88,14 @@ namespace Camera2.Middlewares {
 				if(attached == null)
 					return false;
 
-				result = Smooth(new Pose(attached.position, attached.rotation), attached);
+				attached.GetPositionAndRotation(out result.position, out result.rotation);
+				result = Smooth(result, attached);
 				return true;
 			}
 
 			if(HookFPFCToggle.isInFPFC) {
 				Reset();
-				var flying = HookFPFCToggle.fpfcTransform;
-				result = new Pose(flying.position, flying.rotation);
+				HookFPFCToggle.fpfcTransform.GetPositionAndRotation(out result.position, out result.rotation);
 				return true;
 			}
 
@@ -104,7 +104,13 @@ namespace Camera2.Middlewares {
 					if(!replay.isInReplay)
 						continue;
 
-					result = Smooth(new Pose(replay.localHeadPosition, replay.localHeadRotation), replay, PlayerSpace());
+					// BeatLeader's SDK getters box both values via reflection.
+					if(HookBeatLeader.head != null && replay.name == "BeatLeaderReplayer")
+						HookBeatLeader.head.GetLocalPositionAndRotation(out result.position, out result.rotation);
+					else
+						result = new Pose(replay.localHeadPosition, replay.localHeadRotation);
+
+					result = Smooth(result, replay, PlayerSpace());
 					return true;
 				}
 			}
@@ -115,7 +121,8 @@ namespace Camera2.Middlewares {
 				return false;
 			}
 
-			result = Smooth(new Pose(head.localPosition, head.localRotation), head, PlayerSpace());
+			head.GetLocalPositionAndRotation(out result.position, out result.rotation);
+			result = Smooth(result, head, PlayerSpace());
 			return true;
 		}
 

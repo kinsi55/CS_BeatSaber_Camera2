@@ -2,7 +2,7 @@
 using Camera2.Managers;
 using Camera2.Utils;
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -120,9 +120,13 @@ namespace Camera2.Behaviours {
 
 		const float grabbersize = 25;
 
+		readonly List<CameraDesktopView> views = new List<CameraDesktopView>();
+
 		CameraDesktopView GetViewAtPoint(Vector2 point, ref CamAction actionAtPoint) {
-			// This should already be sorted in the correct order
-			foreach(var camScreen in GetComponentsInChildren<CameraDesktopView>(false).Reverse()) {
+			// Sibling order determines which view is on top.
+			GetComponentsInChildren(false, views);
+			for(int i = views.Count - 1; i >= 0; i--) {
+				var camScreen = views[i];
 				var d = new Rect(camScreen.rekt.position, camScreen.rekt.rect.size);
 
 				if(d.Contains(point) && (!camScreen.cam.settings.isScreenLocked || UI.SettingsView.cam == camScreen.cam)) {
@@ -168,7 +172,6 @@ namespace Camera2.Behaviours {
 						Plugin.Log.Info("Reloading Camera2 Config...");
 						MovementScriptManager.LoadMovementScripts(true);
 						CamManager.Reload();
-						ShaderManager.Reload();
 					} else {
 						ScenesManager.LoadGameScene();
 					}
@@ -192,12 +195,11 @@ namespace Camera2.Behaviours {
 
 			// This doesnt really belong here.....
 			var curRes = new Vector2(Screen.width, Screen.height);
-			if(lastScreenRes != Vector2.zero) {
-				foreach(var c in CamManager.cams)
-					c.Value.UpdateRenderTextureAndView();
+			if(lastScreenRes != curRes) {
+				lastScreenRes = curRes;
+				foreach(var cam in CamManager.cams.Values)
+					cam.UpdateRenderTextureAndView();
 			}
-
-			lastScreenRes = curRes;
 
 			if(HookFPFCToggle.isInFPFC) {
 				if((int)currentAction >= 2)
