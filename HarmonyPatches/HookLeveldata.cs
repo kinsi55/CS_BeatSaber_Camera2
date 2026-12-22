@@ -11,7 +11,6 @@ namespace Camera2.HarmonyPatches {
 	static class HookLeveldata {
 		public static bool is360Level = false;
 		public static bool isModdedMap = false;
-		public static bool isWallMap = false;
 
 		[HarmonyTargetMethods]
 		static IEnumerable<MethodBase> TargetMethods() {
@@ -36,11 +35,10 @@ namespace Camera2.HarmonyPatches {
 #endif
 			isModdedMap = ModMapUtil.IsModdedMap(beatmapKey);
 			is360Level = beatmapKey.beatmapCharacteristic.containsRotationEvents;
-			isWallMap = ModMapUtil.IsProbablyWallmap(beatmapKey);
 		}
 
 		internal static void Reset() {
-			is360Level = isModdedMap = isWallMap = false;
+			is360Level = isModdedMap = false;
 		}
 	}
 }

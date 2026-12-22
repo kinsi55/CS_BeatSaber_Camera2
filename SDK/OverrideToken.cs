@@ -1,7 +1,6 @@
 ﻿using Camera2.Behaviours;
 using Camera2.Configuration;
 using Camera2.Managers;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Camera2.SDK {
@@ -9,8 +8,6 @@ namespace Camera2.SDK {
 	/// Used to temporarily override certain camera settings
 	/// </summary>
 	public class OverrideToken {
-		static internal Dictionary<string, OverrideToken> tokens = new Dictionary<string, OverrideToken>();
-
 		/// <summary>
 		/// Request an OverrideToken for the camera with the given name.
 		/// If there is no camera with the passed name, or there is already
@@ -19,29 +16,16 @@ namespace Camera2.SDK {
 		/// <param name="camName">the name of the Camera</param>
 		/// <returns>OverrideToken instance if successful, null otherwise</returns>
 		public static OverrideToken GetTokenForCamera(string camName) {
-			if(tokens.ContainsKey(camName))
+			if(!CamManager.cams.TryGetValue(camName, out var cam) || cam.settings.overrideToken != null)
 				return null;
 
-			if(!CamManager.cams.ContainsKey(camName))
-				return null;
-
-			var token = new OverrideToken(CamManager.cams[camName]);
-
-			// Maybe something worth adding to keep track of who's doing funny
-			//token.creator = new StackTrace().GetFrames()[1].GetMethod().DeclaringType.Assembly.GetName().Name;
-
-			return tokens[camName] = token;
+			return new OverrideToken(cam);
 		}
 
-		internal static OverrideToken GetTokenForCamera(Cam2 cam) => GetTokenForCamera(cam.name);
-
 		Cam2 cam;
-		string camName = "";
-		//internal string creator { get; private set; }
 
 		private OverrideToken(Cam2 cam) {
 			this.cam = cam;
-			camName = cam.name;
 			position = cam.settings.targetPos;
 			rotation = cam.settings.targetRot;
 			_FOV = cam.settings.FOV;
@@ -53,14 +37,12 @@ namespace Camera2.SDK {
 		/// <summary>
 		/// Returns if the camera instance that this OverrideToken was created for still exists
 		/// </summary>
-		public bool isValid => cam != null && CamManager.cams.ContainsKey(camName);
+		public bool isValid => cam != null && cam.settings.overrideToken == this;
 
 		/// <summary>
 		/// Closes this OverrideToken and returns the camera's values back to their default
 		/// </summary>
 		public void Close() {
-			tokens.Remove(camName);
-
 			if(isValid) {
 				cam.settings.overrideToken = null;
 

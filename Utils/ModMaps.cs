@@ -9,17 +9,6 @@ namespace Camera2.Utils {
 		static bool hasSongCore =
 			PluginManager.EnabledPlugins.Any(x => x.Name == "SongCore"); // failsafe, Noodle / MapEx do require it themselves technically
 
-		public static bool IsProbablyWallmap(BeatmapKey beatmapKey) {
-			if(!isModCapable)
-				return false;
-
-			// 05:03 Kyle 1413: what if a song has 50,000 fake walls and a single real wall
-			// if(map.beatmapData.obstaclesCount != 0 && map.beatmapData.obstaclesCount < 100)
-			// 	return false;
-
-			return IsModdedMap(beatmapKey);
-		}
-
 		public static bool IsModdedMap(BeatmapKey beatmapKey) {
 			if(!hasSongCore || !isModCapable)
 				return false;

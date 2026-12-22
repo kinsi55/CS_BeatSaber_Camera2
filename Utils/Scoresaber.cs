@@ -1,7 +1,5 @@
 ﻿using Camera2.HarmonyPatches;
 using Camera2.SDK;
-using HarmonyLib;
-using System;
 using System.Reflection;
 using UnityEngine;
 
@@ -29,40 +27,17 @@ namespace Camera2.Utils {
 		}
 
 		public static void UpdateIsInReplay() {
-			var wasInReplay = isInReplay;
-
 			isInReplay = IsInReplay();
-			replayCamera = !isInReplay ? null : GameObject.Find("LocalPlayerGameCore/Recorder/RecorderCamera")?.GetComponent<Camera>();
+			replayCamera = isInReplay ? GameObject.Find("LocalPlayerGameCore/Recorder/RecorderCamera")?.GetComponent<Camera>() : null;
+			var spectator = replayCamera ? GameObject.Find("RecorderCamera(Clone)")?.GetComponent<Camera>() : null;
+			spectateParent = spectator ? spectator.transform.parent : null;
 
-			if(replayCamera != null) {
-				var x = GameObject.Find("RecorderCamera(Clone)")?.GetComponent<Camera>();
-
-				// Cant disable this one as otherwise SS' ReplayFrameRenderer stuff "breaks"
-				//replayCamera.enabled = false;
-				if(x != null) {
-					replayCamera.tag = "Untagged";
-
-
-					/*
-					 * When a replay was just started, the VRCenterAdjust isnt set up "correctly" and Cam2 has no idea about
-					 * the offset applied for the VR-Spectator. This is mainly relevant when having "Follow replay position"
-					 * off as then the camera would be too far forward, assuming default settings, until you open the Pause
-					 * menu or the Replay UI ingame
-					 * This is super hacky trash but it does the job for now™
-					 * I'm not exactly sure why I *need* to look it up again here, else it wont work - whatever.
-					 */
-					if(!wasInReplay) {
-						var y = GameObject.Find("SpectatorParent/RecorderCamera(Clone)");
-
-						spectateParent = y == null ? null : y.transform.parent;
-					}
-
-					if(GlobalFPSCap.GetActiveVrDevice() == null)
-						x.enabled = false;
-
-					// Doing this so other plugins that rely on Camera.main dont die
-					x.tag = "MainCamera";
-				}
+			if(spectator) {
+				// ScoreSaber needs the recorder enabled, but other mods expect Camera.main to be the spectator.
+				replayCamera.tag = "Untagged";
+				spectator.tag = "MainCamera";
+				if(GlobalFPSCap.GetActiveVrDevice() == null)
+					spectator.enabled = false;
 			}
 #if DEBUG
 			Plugin.Log.Info($"UpdateIsInReplay() -> isInReplay: {isInReplay}, replayCamera: {replayCamera}");

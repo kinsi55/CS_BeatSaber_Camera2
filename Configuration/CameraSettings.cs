@@ -176,7 +176,7 @@ namespace Camera2.Configuration {
 		public void ApplyLayerBitmask() {
 			VisibilityMasks maskBuilder = visibleObjects.EverythingElse ? (VisibilityMasks)CamManager.clearedBaseCullingMask : 0;
 
-			if(visibleObjects.Walls == WallVisiblity.Visible || (ModmapExtensions.autoOpaqueWalls && HookLeveldata.isWallMap)) {
+			if(visibleObjects.Walls == WallVisiblity.Visible || (ModmapExtensions.autoOpaqueWalls && HookLeveldata.isModdedMap)) {
 				maskBuilder |= VisibilityMasks.Walls | VisibilityMasks.WallTextures;
 			} else if(visibleObjects.Walls == WallVisiblity.Transparent) {
 				maskBuilder |= VisibilityMasks.Walls;
@@ -200,7 +200,7 @@ namespace Camera2.Configuration {
 			if(visibleObjects.Debris) maskBuilder |= VisibilityMasks.Debris;
 			if(visibleObjects.CutParticles) maskBuilder |= VisibilityMasks.CutParticles;
 			if(visibleObjects.Sabers) maskBuilder |= VisibilityMasks.Sabers;
-			if(visibleObjects.UI && (!ModmapExtensions.autoHideHUD || !HookLeveldata.isWallMap))
+			if(visibleObjects.UI && (!ModmapExtensions.autoHideHUD || !HookLeveldata.isModdedMap))
 				maskBuilder |= VisibilityMasks.UI;
 
 			if(cam.UCamera.cullingMask != (int)maskBuilder)

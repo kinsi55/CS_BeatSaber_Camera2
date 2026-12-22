@@ -13,18 +13,12 @@ namespace Camera2.Configuration {
 	public
 #endif
 	class MovementScript {
-		//public enum PositionType {
-		//	Absolute,
-		//	Relative
-		//}
 		public enum MoveType {
 			Linear,
 			Eased
 		}
 
 		public class Frame {
-			//[JsonConverter(typeof(StringEnumConverter))]
-			//public PositionType posType = PositionType.Absolute;
 			[JsonConverter(typeof(StringEnumConverter)), DefaultValue(MoveType.Linear)]
 			public MoveType transition = MoveType.Linear;
 			[JsonConverter(typeof(Vector3Converter))]
@@ -44,12 +38,9 @@ namespace Camera2.Configuration {
 			public float duration = 0f;
 			public float holdTime = 0f;
 
-			[JsonIgnore]
-			public float startTime = 0f;
-			[JsonIgnore]
-			public float transitionEndTime = 0f;
-			[JsonIgnore]
-			public float endTime = 0f;
+			internal float startTime, transitionEndTime;
+			internal Pose startPose;
+			internal float startFOV;
 		}
 
 		[JsonProperty("syncToSong")]
@@ -60,27 +51,25 @@ namespace Camera2.Configuration {
 
 		public List<Frame> frames { get; private set; } = new List<Frame>();
 
-		[JsonIgnore]
-		public float scriptDuration { get; private set; } = 0f;
+		internal float scriptDuration;
+		internal float finalFOV;
 
-		private void PopulateTimes() {
-			var time = 0f;
+		void PrepareFrames() {
+			var pose = Pose.identity;
 			foreach(var frame in frames) {
-				frame.startTime = time;
-				time = frame.transitionEndTime =
-					time + frame.duration;
+				frame.startTime = scriptDuration;
+				frame.transitionEndTime = scriptDuration + frame.duration;
+				frame.startPose = pose;
+				frame.startFOV = finalFOV;
 
-				time = frame.endTime =
-					time + frame.holdTime;
+				scriptDuration = frame.transitionEndTime + frame.holdTime;
+				pose = new Pose(frame.position, frame.rotation);
+				if(frame.FOV > 0)
+					finalFOV = frame.FOV;
 			}
-			scriptDuration = time;
 		}
 
-		public static MovementScript Load(string name) {
-			var scriptPath = ConfigUtil.GetMovementScriptPath(name);
-			if(!File.Exists(scriptPath))
-				return null;
-
+		public static MovementScript Load(string scriptPath) {
 			var script = new MovementScript();
 
 			var scriptContent = File.ReadAllText(scriptPath);
@@ -116,12 +105,7 @@ namespace Camera2.Configuration {
 				}));
 			}
 
-			//if(frames[0].posType == PositionType.Relative) {
-			//	Plugin.Log.Warn("The first frame in a Movement script cannot have a relative position, not loaded");
-			//	return null;
-			//}
-
-			script.PopulateTimes();
+			script.PrepareFrames();
 
 			return script;
 		}

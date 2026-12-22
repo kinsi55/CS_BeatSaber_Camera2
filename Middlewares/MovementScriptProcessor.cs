@@ -24,24 +24,14 @@ namespace Camera2.Middlewares {
 			this.cam = cam;
 		}
 
-		static System.Random randomSource = new System.Random();
+		static readonly System.Random randomSource = new System.Random();
 
-		MovementScript loadedScript = null;
+		MovementScript loadedScript;
 		bool noMatchingScripts;
-		float currentAnimationTime = 0f;
-
-
-		int frameIndex = 0;
-
-		float lastFov = 0f;
-		Vector3 lastPos = Vector3.zero;
-		Quaternion lastRot = Quaternion.identity;
-
-		float lastAnimTime = 0;
+		float elapsed, initialFOV;
+		int frameIndex;
 
 		public bool fromOrigin => loadedScript != null && settings.MovementScript.fromOrigin;
-
-		Frame targetFrame => loadedScript.frames[frameIndex];
 
 		public void Reset() {
 			noMatchingScripts = false;
@@ -49,12 +39,9 @@ namespace Camera2.Middlewares {
 				return;
 
 			cam.transformchain.movement = Pose.identity;
-
-			currentAnimationTime = 0f;
-			lastAnimTime = 0;
-			loadedScript = null;
+			elapsed = 0;
 			frameIndex = 0;
-			lastFov = 0f;
+			loadedScript = null;
 			cam.UCamera.fieldOfView = settings.effectiveFOV;
 #if DEBUG
 			Plugin.Log.Info($"Resetting MovementScriptProcessor of camera {cam.name}");
@@ -85,73 +72,64 @@ namespace Camera2.Middlewares {
 
 				loadedScript = MovementScriptManager.movementScripts[scriptToUse];
 
-				lastFov = cam.UCamera.fieldOfView;
+				initialFOV = cam.UCamera.fieldOfView;
 
 				Plugin.Log.Info($"Applying Movementscript {scriptToUse} for camera {cam.name}");
 			}
 
-			if(loadedScript.syncToSong && SceneUtil.isInSong) {
-				/*
-				 * In MP the TimeSyncController doesnt exist in the countdown phase, 
-				 * so if the script is synced to the song we'll just hardlock the time
-				 * at 0 if the controller doesnt exist
-				 */
-				currentAnimationTime = !SceneUtil.hasSongPlayer ? 0 : SceneUtil.audioTimeSyncController.songTime;
-			} else {
-				currentAnimationTime += Time.deltaTime;
-			}
+			// Multiplayer has no song clock during the countdown.
+			if(loadedScript.syncToSong && SceneUtil.isInSong)
+				elapsed = SceneUtil.hasSongPlayer ? SceneUtil.audioTimeSyncController.songTime : 0;
+			else
+				elapsed += Time.deltaTime;
 
-			if(currentAnimationTime > loadedScript.scriptDuration) {
-				if(!loadedScript.loop)
+			var time = elapsed;
+			bool looped = time > loadedScript.scriptDuration;
+			if(looped) {
+				if(!loadedScript.loop || loadedScript.scriptDuration == 0)
 					return;
-
-				currentAnimationTime %= loadedScript.scriptDuration;
-				lastAnimTime = currentAnimationTime;
-				frameIndex = 0;
+				time %= loadedScript.scriptDuration;
 			}
 
-			for(; ; ) {
-				// Rollback logic for skipping through replays
-				if(lastAnimTime > currentAnimationTime) {
-					while(frameIndex > 0) {
-						frameIndex--;
+			var frames = loadedScript.frames;
+			while(frameIndex > 0 && frames[frameIndex].startTime > time)
+				frameIndex--;
+			while(frameIndex + 1 < frames.Count && frames[frameIndex + 1].startTime <= time)
+				frameIndex++;
 
-						if(targetFrame.startTime <= currentAnimationTime)
-							break;
-					}
-					lastAnimTime = currentAnimationTime;
+			var frame = frames[frameIndex];
+			if(time < frame.startTime)
+				return;
+
+			// A repeated script starts at the last pose and carries over the last explicit FOV.
+			var fov = frame.startFOV;
+			if(fov == 0)
+				fov = looped && loadedScript.finalFOV > 0 ? loadedScript.finalFOV : initialFOV;
+
+			if(time >= frame.transitionEndTime) {
+				cam.transformchain.movement = new Pose(frame.position, frame.rotation);
+				if(frame.FOV > 0)
+					fov = frame.FOV;
+			} else {
+				var start = frame.startPose;
+				if(looped && frameIndex == 0) {
+					var last = frames[frames.Count - 1];
+					start = new Pose(last.position, last.rotation);
 				}
 
-				if(targetFrame.startTime > currentAnimationTime)
-					break;
+				var t = (time - frame.startTime) / frame.duration;
+				if(frame.transition == MoveType.Eased)
+					t = Easings.EaseInOutCubic01(t);
 
-				if(targetFrame.transitionEndTime <= currentAnimationTime) {
-					lastPos = cam.transformchain.movement.position = targetFrame.position;
-					lastRot = cam.transformchain.movement.rotation = targetFrame.rotation;
-					if(targetFrame.FOV > 0)
-						lastFov = cam.UCamera.fieldOfView = targetFrame.FOV;
-				} else if(targetFrame.startTime <= currentAnimationTime) {
-					var frameProgress = (currentAnimationTime - targetFrame.startTime) / targetFrame.duration;
-
-					if(targetFrame.transition == MoveType.Eased)
-						frameProgress = Easings.EaseInOutCubic01(frameProgress);
-
-					cam.transformchain.movement.position = Vector3.LerpUnclamped(lastPos, targetFrame.position, frameProgress);
-					cam.transformchain.movement.rotation = Quaternion.LerpUnclamped(lastRot, targetFrame.rotation, frameProgress);
-
-					if(targetFrame.FOV > 0f)
-						cam.UCamera.fieldOfView = Mathf.LerpUnclamped(lastFov, targetFrame.FOV, frameProgress);
-
-					break;
-				}
-
-				if(++frameIndex >= loadedScript.frames.Count) {
-					frameIndex = 0;
-					break;
-				}
+				cam.transformchain.movement = new Pose(
+					Vector3.LerpUnclamped(start.position, frame.position, t),
+					Quaternion.LerpUnclamped(start.rotation, frame.rotation, t));
+				if(frame.FOV > 0)
+					fov = Mathf.LerpUnclamped(fov, frame.FOV, t);
 			}
 
-			lastAnimTime = currentAnimationTime;
+			if(loadedScript.finalFOV > 0)
+				cam.UCamera.fieldOfView = fov;
 		}
 	}
 }

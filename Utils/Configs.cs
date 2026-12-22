@@ -11,8 +11,5 @@ namespace Camera2.Utils {
 		public static string GetCameraPath(string name) {
 			return Path.Combine(CamsDir, $"{name}.json");
 		}
-		public static string GetMovementScriptPath(string name) {
-			return Path.Combine(MovementScriptsDir, $"{name}.json");
-		}
 	}
 }

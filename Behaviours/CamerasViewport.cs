@@ -164,7 +164,7 @@ namespace Camera2.Behaviours {
 			if(Input.GetKeyDown(KeyCode.F1)) {
 				if(Input.GetKey(KeyCode.LeftControl) && Input.GetKey(KeyCode.LeftShift)) {
 					Plugin.Log.Info("Reloading Camera2 Config...");
-					MovementScriptManager.LoadMovementScripts(true);
+					MovementScriptManager.LoadMovementScripts();
 					CamManager.Reload();
 				} else {
 					ScenesManager.LoadGameScene();
