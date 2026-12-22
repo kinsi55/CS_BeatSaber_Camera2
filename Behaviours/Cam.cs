@@ -63,7 +63,7 @@ namespace Camera2.Behaviours {
 
 		internal void UpdateWorldCameraVisibility() {
 			var visibility = settings.worldCamVisibility;
-			worldCam.gameObject.SetActive(settings.type == Configuration.CameraType.Positionable && (
+			worldCam.gameObject.SetActive(settings.canPosition && (
 				SettingsView.cam == this || visibility == WorldCamVisibility.Visible ||
 				visibility == WorldCamVisibility.HiddenWhilePlaying && !SceneUtil.isSongPlaying));
 		}

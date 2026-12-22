@@ -6,7 +6,11 @@ namespace Camera2.HarmonyPatches {
 	static class HookMainCamera {
 		static MainCamera instance;
 		public static MainCamera current => instance != null && instance.isActiveAndEnabled ? instance : null;
-		public static Transform playerSpace => current?.transform.parent;
+
+		// BeatLeader supplies a virtual head. ScoreSaber moves the inactive MainCamera.
+		public static Transform head => HookBeatLeader.head != null ? HookBeatLeader.head
+			: instance != null ? instance.transform : null;
+		public static Transform playerSpace => head?.parent;
 
 		static void Postfix(MainCamera __instance) {
 			instance = __instance;

@@ -51,7 +51,7 @@ namespace Camera2.Middlewares {
 		public void Apply() {
 			if(settings.MovementScript.scriptList.Length == 0 ||
 				(!SceneUtil.isInSong && !settings.MovementScript.enableInMenu) ||
-				settings.type == Configuration.CameraType.FirstPerson
+				!settings.supportsMovementScript
 			) {
 				Reset();
 				return;

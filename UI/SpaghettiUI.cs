@@ -96,6 +96,9 @@ namespace Camera2.UI {
 		[UIComponent("zOffsetSlider")] SliderSetting zOffsetSlider = null;
 		[UIComponent("xRotationSlider")] SliderSetting xRotationSlider = null;
 		[UIComponent("pivotingOffsetToggle")] ToggleSetting pivotingOffsetToggle = null;
+		[UIComponent("followReplayToggle")] ToggleSetting followReplayToggle = null;
+		[UIComponent("spectatorToggle")] ToggleSetting spectatorToggle = null;
+		[UIComponent("movementScriptToggle")] ToggleSetting movementScriptToggle = null;
 		[UIComponent("previewSizeSlider")] SliderSetting previewSizeSlider = null;
 		[UIComponent("modmapExt_moveWithMapCheckbox")] ToggleSetting modmapExt_moveWithMapSlider = null;
 		[UIComponent("worldcamVisibilityInput")] LayoutElement worldcamVisibilityObj = null;
@@ -130,15 +133,15 @@ namespace Camera2.UI {
 		internal CameraType type {
 			get => cam.settings.type;
 			set {
-				// When switching to FP reset Rot / Pos so that the previous TP values arent used as the FP offset
 				if(value == CameraType.FirstPerson) {
-					cam.settings.targetPos = new UnityEngine.Vector3(0, 0, 0);
+					cam.settings.targetPos = UnityEngine.Vector3.zero;
 					NotifyPropertyChanged("zOffset");
-				} else if(value == CameraType.Positionable) {
+				} else if(!cam.settings.canPosition) {
 					cam.settings.targetPos = new UnityEngine.Vector3(0, 1.5f, 1f);
 				}
 				cam.settings.targetRot = UnityEngine.Vector3.zero;
 				cam.settings.type = value;
+				NotifyPropertyChanged("xRotation");
 				ToggleSettingVisibility();
 			}
 		}
@@ -274,7 +277,7 @@ namespace Camera2.UI {
 		[UIAction("SetRenderDistanceUnlimited")] void SetRenderDistanceUnlimited() => cam.settings.farZ = 5000f;
 
 
-		private static readonly List<object> types = new List<object> { CameraType.FirstPerson, CameraType.Positionable };
+		private static readonly List<object> types = new List<object> { CameraType.FirstPerson, CameraType.Positionable, CameraType.Follower };
 		private static readonly List<object> antiAliasingLevels = new List<object> { 1, 2, 4, 8 };
 		private static readonly List<object> worldCamVisibilities = Enum.GetValues(typeof(WorldCamVisibility)).Cast<object>().ToList();
 		private static readonly List<object> visibilities_Walls = Enum.GetValues(typeof(WallVisiblity)).Cast<object>().ToList();
@@ -355,12 +358,16 @@ namespace Camera2.UI {
 			if(zOffsetSlider == null) return;
 
 			zOffsetSlider.gameObject.SetActive(type == CameraType.FirstPerson);
-			xRotationSlider.gameObject.SetActive(type == CameraType.FirstPerson);
+			bool smooth = type == CameraType.FirstPerson || type == CameraType.Follower;
+			xRotationSlider.gameObject.SetActive(smooth);
 			pivotingOffsetToggle.gameObject.SetActive(type == CameraType.FirstPerson);
-			previewSizeSlider.gameObject.SetActive(type == CameraType.Positionable);
+			followReplayToggle.gameObject.SetActive(type != CameraType.Follower);
+			spectatorToggle.gameObject.SetActive(type != CameraType.Follower);
+			movementScriptToggle.gameObject.SetActive(cam.settings.supportsMovementScript);
+			previewSizeSlider.gameObject.SetActive(cam.settings.canPosition);
 			modmapExt_moveWithMapSlider.gameObject.SetActive(type == CameraType.Positionable);
-			worldcamVisibilityObj.gameObject.SetActive(type == CameraType.Positionable);
-			smoothfollowTab.IsVisible = type == CameraType.FirstPerson;
+			worldcamVisibilityObj.gameObject.SetActive(cam.settings.canPosition);
+			smoothfollowTab.IsVisible = smooth;
 			follow360Tab.IsVisible = type == CameraType.Positionable;
 
 			// Apparently this is the best possible way to programmatically switch the selected tab

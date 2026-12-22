@@ -39,6 +39,8 @@ namespace Camera2.Configuration {
 		public string targetParent = "";
 
 		public bool ShouldSerializetargetParent() => settings.type == CameraType.Attached;
+		public bool ShouldSerializefollowReplayPosition() => settings.type != CameraType.Follower;
+		public bool ShouldSerializepivotingOffset() => settings.type != CameraType.Follower;
 	}
 }
 
@@ -55,7 +57,8 @@ namespace Camera2.Middlewares {
 		Transform lastSpace;
 		Transform attached;
 		string attachedName;
-		Pose smoothed;
+		CameraType lastType;
+		Pose smoothed = Pose.identity;
 
 		public void Reset() => lastSource = null;
 
@@ -63,7 +66,7 @@ namespace Camera2.Middlewares {
 			if(!settings.Multiplayer.followSpectatorPlattform && HookMultiplayerSpectatorController.instance != null)
 				return null;
 
-			return HookBeatLeader.head != null ? HookBeatLeader.head.parent : HookMainCamera.playerSpace;
+			return HookMainCamera.playerSpace;
 		}
 
 		public bool TryGetPose(out Pose result) {
@@ -93,13 +96,14 @@ namespace Camera2.Middlewares {
 				return true;
 			}
 
-			if(HookFPFCToggle.isInFPFC) {
+			bool follower = settings.type == CameraType.Follower;
+			if(!follower && HookFPFCToggle.isInFPFC) {
 				Reset();
 				HookFPFCToggle.fpfcTransform.GetPositionAndRotation(out result.position, out result.rotation);
 				return true;
 			}
 
-			if(settings.Smoothfollow.followReplayPosition) {
+			if(!follower && settings.Smoothfollow.followReplayPosition) {
 				foreach(var replay in ReplaySources.sources) {
 					if(!replay.isInReplay)
 						continue;
@@ -109,43 +113,55 @@ namespace Camera2.Middlewares {
 				}
 			}
 
-			var head = HookMainCamera.current?.transform;
+			var head = follower ? HookMainCamera.head : HookMainCamera.current?.transform;
 			if(head == null) {
 				Reset();
 				return false;
 			}
 
 			head.GetLocalPositionAndRotation(out result.position, out result.rotation);
-			result = Smooth(result, head, PlayerSpace());
+			result = Smooth(result, head, follower ? head.parent : PlayerSpace());
 			return true;
 		}
 
 		Pose Smooth(Pose pose, object source, Transform space = null) {
-			ApplyLimits(ref pose);
-
-			if(source != lastSource || space != lastSpace || lastScene != SceneUtil.currentScene) {
-				smoothed = pose;
+			bool reset = source != lastSource || space != lastSpace || lastScene != SceneUtil.currentScene || lastType != settings.type;
+			if(reset) {
+				lastType = settings.type;
 				lastScene = SceneUtil.currentScene;
 				lastSource = source;
 				lastSpace = space;
-			} else {
-				smoothed.position = Vector3.Lerp(smoothed.position, pose.position, Time.deltaTime * settings.Smoothfollow.position);
-				smoothed.rotation = Quaternion.Slerp(smoothed.rotation, pose.rotation, Time.deltaTime * settings.Smoothfollow.rotation);
 			}
 
+			var limits = settings.Smoothfollow.limits;
+			pose.position.x = Mathf.Clamp(pose.position.x, limits.pos_x_min, limits.pos_x_max);
+			pose.position.y = Mathf.Clamp(pose.position.y, limits.pos_y_min, limits.pos_y_max);
+			pose.position.z = Mathf.Clamp(pose.position.z, limits.pos_z_min, limits.pos_z_max);
+			if(!reset)
+				pose.position = Vector3.Lerp(smoothed.position, pose.position, Time.deltaTime * settings.Smoothfollow.position);
+			smoothed.position = pose.position;
+
+			if(settings.type == CameraType.Follower) {
+				pose.position = settings.effectivePosition;
+				var direction = smoothed.position - pose.position;
+				pose.rotation = direction == Vector3.zero ? smoothed.rotation : Quaternion.LookRotation(direction);
+			}
+
+			ApplyRotationLimits(ref pose);
+			if(!reset)
+				pose.rotation = Quaternion.Slerp(smoothed.rotation, pose.rotation, Time.deltaTime * settings.Smoothfollow.rotation);
+			smoothed.rotation = pose.rotation;
+
 			// Only smooth head motion. Platform and map movement apply immediately.
-			return space == null ? smoothed : smoothed.GetTransformedBy(space);
+			return space == null ? pose : pose.GetTransformedBy(space);
 		}
 
 		static float ClampAngle(float angle, float from, float to) {
 			return angle > 180f ? Math.Max(angle, 360 + from) : Math.Min(angle, to);
 		}
 
-		void ApplyLimits(ref Pose pose) {
+		void ApplyRotationLimits(ref Pose pose) {
 			var limits = settings.Smoothfollow.limits;
-			pose.position.x = Mathf.Clamp(pose.position.x, limits.pos_x_min, limits.pos_x_max);
-			pose.position.y = Mathf.Clamp(pose.position.y, limits.pos_y_min, limits.pos_y_max);
-			pose.position.z = Mathf.Clamp(pose.position.z, limits.pos_z_min, limits.pos_z_max);
 
 			if(float.IsNegativeInfinity(limits.rot_x_min) && float.IsPositiveInfinity(limits.rot_x_max) &&
 				float.IsNegativeInfinity(limits.rot_y_min) && float.IsPositiveInfinity(limits.rot_y_max) &&

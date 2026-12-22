@@ -47,24 +47,16 @@ namespace Camera2.Behaviours {
 		public void Update() {
 			if(grabbedCamera != null) {
 				if(controller != null && grabbedCamera.worldCam.isActiveAndEnabled) {
-					var pose = grabbedCamera.transformchain.ToOffset(new Pose(
-						controller.transform.TransformPoint(grabStartPos), controller.rotation * grabStartRot));
-					grabbedCamera.transformchain.offset.position = pose.position;
-					var r = pose.rotation.eulerAngles;
-					void snap(ref float a, float snap = 4f, float step = 45f) {
-						var l = a % step;
-
-						if(l <= snap)
-							a -= l;
-						else if(l >= step - snap)
-							a += step - l;
+					var position = controller.transform.TransformPoint(grabStartPos);
+					if(grabbedCamera.settings.type == Configuration.CameraType.Follower) {
+						var space = HookMainCamera.playerSpace;
+						grabbedCamera.settings.targetPos = space == null ? position : space.InverseTransformPoint(position);
+					} else {
+						var chain = grabbedCamera.transformchain;
+						chain.offset = chain.ToOffset(new Pose(position, controller.rotation * grabStartRot));
+						var r = chain.offset.rotation.eulerAngles;
+						chain.offset.rotation = Quaternion.Euler(Snap(r.x), Snap(r.y), Snap(r.z));
 					}
-					snap(ref r.x);
-					snap(ref r.y);
-					snap(ref r.z);
-					grabbedCamera.transformchain.offset.rotation = Quaternion.Euler(r.x, r.y, r.z);
-
-					grabbedCamera.transformchain.Calculate();
 
 					if(controller.triggerValue > 0.5f || (HookFPFCToggle.isInFPFC && Input.GetMouseButton(0)))
 						return;
@@ -74,13 +66,19 @@ namespace Camera2.Behaviours {
 			}
 		}
 
+		static float Snap(float angle) {
+			float nearest = Mathf.Round(angle / 45f) * 45f;
+			return Mathf.Abs(nearest - angle) <= 4f ? nearest : angle;
+		}
+
 		private static void FinishCameraMove() {
 			if(grabbedCamera == null) return;
 
-			grabbedCamera.settings.targetPos = grabbedCamera.transformchain.offset.position;
-			grabbedCamera.settings.targetRot = grabbedCamera.transformchain.offset.rotation.eulerAngles;
-
-			grabbedCamera.settings.ApplyPositionAndRotation();
+			if(grabbedCamera.settings.type == Configuration.CameraType.Positionable) {
+				grabbedCamera.settings.targetPos = grabbedCamera.transformchain.offset.position;
+				grabbedCamera.settings.targetRot = grabbedCamera.transformchain.offset.rotation.eulerAngles;
+				grabbedCamera.settings.ApplyPositionAndRotation();
+			}
 
 			grabbedCamera.worldCam.SetPreviewPositionAndSize(true);
 

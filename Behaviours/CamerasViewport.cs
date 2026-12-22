@@ -16,8 +16,9 @@ namespace Camera2.Behaviours {
 
 		void Awake() {
 			DontDestroyOnLoad(gameObject);
-			useGUILayout = false;
 			compositor = new DesktopCompositor();
+			// Request the pre-overlay callback even when no UI Toolkit panels are open.
+			Canvas.SetExternalCanvasEnabled(true);
 		}
 
 		void OnEnable() => Invalidate();
@@ -28,12 +29,7 @@ namespace Camera2.Behaviours {
 
 		public void Invalidate() => dirty = true;
 
-		void OnGUI() {
-			// Draw behind IMGUI overlays such as Runtime Unity Editor.
-			GUI.depth = int.MaxValue;
-			if(Event.current.type != EventType.Repaint)
-				return;
-
+		internal void Present() {
 			if(dirty)
 				Rebuild();
 

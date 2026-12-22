@@ -14,7 +14,8 @@ namespace Camera2.Configuration {
 	public enum CameraType {
 		FirstPerson,
 		Attached, //Unused for now, but mostly implemented - For parenting to arbitrary things like possibly to a saber, etc.
-		Positionable
+		Positionable,
+		Follower
 	}
 	public enum WallVisiblity {
 		Visible,
@@ -164,13 +165,16 @@ namespace Camera2.Configuration {
 			cam.movementScript.Reset();
 		}
 
+		internal Vector3 effectivePosition => overrideToken?.position ?? targetPos;
+
 		public void ApplyPositionAndRotation() {
+			// Follower already uses its position when calculating the aim.
 			cam.transformchain.offset = new Pose(
-				overrideToken?.position ?? targetPos,
+				type == CameraType.Follower ? Vector3.zero : effectivePosition,
 				Quaternion.Euler(overrideToken?.rotation ?? targetRot));
 
 			// Force pivoting offset for 360 Levels - Non-Pivoting offset on 360 levels just looks outright trash
-			cam.transformchain.absoluteOffset = type != CameraType.Positionable && !Smoothfollow.pivotingOffset && !HookLeveldata.is360Level;
+			cam.transformchain.absoluteOffset = !canPosition && !Smoothfollow.pivotingOffset && !HookLeveldata.is360Level;
 		}
 
 		public void ApplyLayerBitmask() {
@@ -207,6 +211,8 @@ namespace Camera2.Configuration {
 				cam.UCamera.cullingMask = (int)maskBuilder;
 		}
 
+		internal bool canPosition => type == CameraType.Positionable || type == CameraType.Follower;
+
 		private CameraType _type = CameraType.FirstPerson;
 		[JsonConverter(typeof(StringEnumConverter))]
 		public CameraType type {
@@ -234,7 +240,7 @@ namespace Camera2.Configuration {
 			}
 		}
 
-		public bool ShouldSerializeworldCamVisibility() => type == CameraType.Positionable;
+		public bool ShouldSerializeworldCamVisibility() => canPosition;
 
 		private float _previewScreenSize = 0.3f;
 		public float previewScreenSize {
@@ -256,8 +262,8 @@ namespace Camera2.Configuration {
 			}
 		}
 
-		public bool ShouldSerializepreviewScreenSize() => type == CameraType.Positionable;
-		public bool ShouldSerializeworldCamUnderScreen() => type == CameraType.Positionable;
+		public bool ShouldSerializepreviewScreenSize() => canPosition;
+		public bool ShouldSerializeworldCamUnderScreen() => canPosition;
 
 		float configuredFOV;
 		public float FOV {
@@ -388,7 +394,7 @@ namespace Camera2.Configuration {
 
 		public bool ShouldSerializeFollow360() => type == CameraType.Positionable;
 		public bool ShouldSerializeSmoothfollow() => type != CameraType.Positionable;
-		public bool ShouldSerializeVMCProtocol() => type == CameraType.Positionable;
+		public bool ShouldSerializeVMCProtocol() => canPosition;
 
 		[JsonConverter(typeof(Vector3Converter))]
 		public Vector3 targetPos;
@@ -397,6 +403,7 @@ namespace Camera2.Configuration {
 
 		public Settings_MovementScript MovementScript { get; private set; } = new Settings_MovementScript();
 
-		public bool ShouldSerializeMovementScript() => type != CameraType.FirstPerson;
+		internal bool supportsMovementScript => type == CameraType.Positionable || type == CameraType.Attached;
+		public bool ShouldSerializeMovementScript() => supportsMovementScript;
 	}
 }

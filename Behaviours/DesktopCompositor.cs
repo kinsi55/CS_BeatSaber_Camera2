@@ -31,7 +31,7 @@ namespace Camera2.Behaviours {
 		}
 
 		public void Present() {
-			// IMGUI can disable sRGB writes. Our camera shader outputs linear color.
+			// The camera shader outputs linear color. Restore Unity's state for subsequent overlays.
 			var previous = RenderTexture.active;
 			var previousSRGB = GL.sRGBWrite;
 			RenderTexture.active = null;
