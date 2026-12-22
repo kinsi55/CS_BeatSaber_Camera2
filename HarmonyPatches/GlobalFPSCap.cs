@@ -1,78 +1,40 @@
-﻿using Camera2.Managers;
 using HarmonyLib;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.XR;
 
 namespace Camera2.HarmonyPatches {
-	[HarmonyPatch(typeof(MainSystemInit), nameof(MainSystemInit.Init))]
+	[HarmonyPatch]
 	static class GlobalFPSCap {
-		static void Postfix() => ApplyFPSCap();
+		static UnityXRHelper oculus;
 
-		static bool isOculus = false;
-		static bool isOculusUserPresent = false;
-
-		//public static void Init() {
-			/*
-			 * On VRMode Oculus, when you take off the headset the game ends up in an uncapped FPS state,
-			 * this makes sure to apply an FPS cap when the headset is taken off
-			 */
-			/*if(!OVRPlugin.initialized)
+		[HarmonyPostfix, HarmonyPatch(typeof(UnityXRHelper), nameof(UnityXRHelper.Start))]
+		static void WatchOculus(UnityXRHelper __instance) {
+			if(GetActiveVrDevice()?.SubsystemDescriptor.id != "oculus display")
 				return;
 
-			isOculus = true;
-
-			Task.Run(delegate () {
-				for(; ; ) {
-					var newPresentState = OVRPlugin.userPresent;
-
-					if(newPresentState != isOculusUserPresent) {
-#if DEBUG
-						Plugin.Log.Info(newPresentState ? "HMD mounted - Removing FPS cap" : "HMD unmounted - Applying FPS cap");
-#endif
-						ApplyFPSCap(newPresentState);
-
-						isOculusUserPresent = newPresentState;
-					}
-
-					System.Threading.Thread.Sleep(isOculusUserPresent ? 2000 : 500);
-				}
-			});
-		}*/
+			// Oculus keeps reporting a refresh rate even when the headset is off.
+			oculus = __instance;
+			oculus.hmdMountedEvent += ApplyFPSCap;
+			oculus.hmdUnmountedEvent += ApplyFPSCap;
+			ApplyFPSCap();
+		}
 
 		public static XRDisplaySubsystem GetActiveVrDevice() {
-			var xrDisplaySubsystems = new List<XRDisplaySubsystem>();
-			SubsystemManager.GetInstances<XRDisplaySubsystem>(xrDisplaySubsystems);
-			foreach(var xrDisplay in xrDisplaySubsystems) {
-				if(xrDisplay.running)
-					return xrDisplay;
-			}
-			return null;
+			var displays = new List<XRDisplaySubsystem>();
+			SubsystemManager.GetInstances(displays);
+			return displays.Find(display => display.running);
 		}
 
+		[HarmonyPostfix, HarmonyPatch(typeof(MainSystemInit), nameof(MainSystemInit.Init))]
 		public static void ApplyFPSCap() {
-			float refreshRate = 0;
-			GetActiveVrDevice()?.TryGetDisplayRefreshRate(out refreshRate);
+			var display = GetActiveVrDevice();
+			bool inVR = display != null && (oculus != null
+				? oculus.hasInputFocus
+				: display.TryGetDisplayRefreshRate(out var rate) && rate > 0);
 
-			ApplyFPSCap(refreshRate != 0);
-		}
-
-		static void ApplyFPSCap(bool isHmdPresent) {
-			QualitySettings.vSyncCount = 0;
-
-			if(isHmdPresent && (!isOculus || isOculusUserPresent)) {
-				Application.targetFrameRate = -1;
-			} else {
-				var refreshRate = (int)Screen.currentResolution.refreshRateRatio.value;
-
-				if(CamManager.cams?.Count > 0) {
-					QualitySettings.vSyncCount = 1;
-					Application.targetFrameRate = CamManager.cams.Values.Any(x => x.gameObject.activeInHierarchy) ? refreshRate : -1;
-				} else {
-					Application.targetFrameRate = refreshRate;
-				}
-			}
+			QualitySettings.vSyncCount = inVR ? 0 : 1;
+			Application.targetFrameRate = inVR ? -1 : Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
 		}
 	}
 }

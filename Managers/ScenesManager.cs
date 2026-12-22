@@ -145,8 +145,6 @@ namespace Camera2.Managers {
 
 				cam.Value.gameObject.SetActive(camShouldBeActive);
 			}
-
-			GlobalFPSCap.ApplyFPSCap();
 		}
 
 		private static SceneTypes FindSceneToUse(IEnumerable<SceneTypes> types) {
