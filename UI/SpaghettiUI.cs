@@ -331,13 +331,8 @@ namespace Camera2.UI {
 
 			ScenesManager.LoadGameScene(forceReload: true);
 
-			//if(Coordinator.instance.previewView?.dd != null) {
-			//	Coordinator.instance.previewView.dd.material = cam?.worldCam.viewMaterial;
-			//	Coordinator.instance.previewView.dd.SetMaterialDirty();
-			//}
-
-
-			CamManager.ApplyCameraValues(worldCam: true, viewLayer: true);
+			CamManager.customScreen.Invalidate();
+			CamManager.ApplyCameraValues(worldCam: true);
 
 			if(cam == null)
 				return true;

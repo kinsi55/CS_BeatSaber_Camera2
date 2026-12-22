@@ -5,7 +5,6 @@ using Camera2.Utils;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
 
 namespace Camera2.Managers {
 
@@ -146,8 +145,6 @@ namespace Camera2.Managers {
 
 				cam.Value.gameObject.SetActive(camShouldBeActive);
 			}
-
-			GL.Clear(true, true, Color.black);
 
 			GlobalFPSCap.ApplyFPSCap();
 		}

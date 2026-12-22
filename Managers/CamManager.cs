@@ -1,5 +1,4 @@
-﻿using BeatSaberMarkupLanguage.Util;
-using Camera2.Behaviours;
+﻿using Camera2.Behaviours;
 using Camera2.HarmonyPatches;
 using Camera2.Utils;
 using System;
@@ -25,8 +24,7 @@ namespace Camera2.Managers {
 			foreach(int mask in Enum.GetValues(typeof(VisibilityMasks)))
 				clearedBaseCullingMask &= ~mask;
 
-			//Adding _THIS_IS_NORMAL so that ends up in the stupid warning Unity logs when having a SS overlay w/ active VR
-			customScreen = new GameObject("Cam2_Viewport_THIS_IS_NORMAL").AddComponent<CamerasViewport>();
+			customScreen = new GameObject("Cam2_Viewport").AddComponent<CamerasViewport>();
 
 			LoadCameras();
 
@@ -56,16 +54,13 @@ namespace Camera2.Managers {
 					Plugin.Log.Error(ex);
 				}
 			}
-			if(reload) foreach(var deletedCam in cams.Where(x => !loadedNames.Contains(x.Key))) {
-				GameObject.Destroy(deletedCam.Value);
+			if(reload) foreach(var deletedCam in cams.Where(x => !loadedNames.Contains(x.Key)).ToArray()) {
+				GameObject.Destroy(deletedCam.Value.gameObject);
 				cams.Remove(deletedCam.Key);
 			}
 
-			if(cams.Count == 0) {
-				var cam = InitCamera("Main", false);
-			}
-
-			ApplyCameraValues(viewLayer: true);
+			if(cams.Count == 0)
+				InitCamera("Main", false);
 		}
 
 		public static void Reload() {
@@ -73,15 +68,8 @@ namespace Camera2.Managers {
 			ScenesManager.settings.Load();
 		}
 
-		/* 
-		 * Unfortunately the Canvas Images cannot have their "layer" / z-index set to arbitrary numbers,
-		 * so we need to sort the cams by their set layer number and set the sibling index accordingly
-		 */
-		public static void ApplyCameraValues(bool viewLayer = false, bool bitMask = false, bool worldCam = false, bool posRot = false) {
-			var collection = viewLayer ? cams.Values.OrderBy(x => x.isCurrentlySelectedInSettings ? int.MaxValue : x.settings.layer).AsEnumerable() : cams.Values;
-
-			foreach(var cam in collection) {
-				if(viewLayer) cam.previewImage.transform.SetAsLastSibling();
+		public static void ApplyCameraValues(bool bitMask = false, bool worldCam = false, bool posRot = false) {
+			foreach(var cam in cams.Values) {
 				if(bitMask) cam.settings.ApplyLayerBitmask();
 				if(worldCam) cam.ShowWorldCamIfNecessary();
 				if(posRot) cam.settings.ApplyPositionAndRotation();
@@ -104,19 +92,14 @@ namespace Camera2.Managers {
 			cam = root.AddComponent<Cam2>();
 
 			try {
-				cam.Init(name, customScreen.AddNewView(), loadConfig);
+				cam.Init(name, loadConfig);
 				root.SetActive(true);
 			} catch {
-				if(cam.previewImage != null)
-					GameObject.DestroyImmediate(cam.previewImage.gameObject);
 				GameObject.DestroyImmediate(root);
 				throw;
 			}
 
 			cams[name] = cam;
-
-			//Newly added cameras should always be the last child and thus on top
-			//ApplyCameraValues(viewLayer: true);
 
 			return cam;
 		}
@@ -132,28 +115,24 @@ namespace Camera2.Managers {
 		}
 
 		public static void DeleteCamera(Cam2 cam) {
-			if(!cams.Values.Contains(cam))
+			var name = cam.name;
+			if(!cams.TryGetValue(name, out var current) || current != cam)
 				return;
 
-			if(cams[cam.name] != cam)
-				return;
+			cams.Remove(name);
 
-			cams.Remove(cam.name);
+			var cfgPath = ConfigUtil.GetCameraPath(name);
 
-			var cfgPath = ConfigUtil.GetCameraPath(cam.name);
-
-			GameObject.DestroyImmediate(cam);
+			GameObject.DestroyImmediate(cam.gameObject);
 
 			if(File.Exists(cfgPath))
 				File.Delete(cfgPath);
 
 			foreach(var x in ScenesManager.settings.scenes.Values)
-				if(x.Contains(cam.name))
-					x.RemoveAll(x => x == cam.name);
+				x.RemoveAll(camera => camera == name);
 
 			foreach(var x in ScenesManager.settings.customScenes.Values)
-				if(x.Contains(cam.name))
-					x.RemoveAll(x => x == cam.name);
+				x.RemoveAll(camera => camera == name);
 
 			ScenesManager.settings.Save();
 		}
@@ -188,7 +167,7 @@ namespace Camera2.Managers {
 
 			cam.settings.Save();
 			File.Move(cam.configPath, ConfigUtil.GetCameraPath(newName));
-			cam.Init(newName, rename: true);
+			cam.name = newName;
 			ScenesManager.settings.Save();
 
 			return true;

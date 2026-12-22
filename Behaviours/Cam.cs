@@ -1,6 +1,7 @@
 ﻿using Camera2.Configuration;
 using Camera2.HarmonyPatches;
 using Camera2.Middlewares;
+using Camera2.Managers;
 using Camera2.UI;
 using Camera2.Utils;
 using System;
@@ -13,7 +14,7 @@ namespace Camera2.Behaviours {
 	public
 #endif
 	class Cam2 : MonoBehaviour {
-		internal new string name { get; private set; } = null;
+		internal new string name { get; set; }
 		internal string configPath { get => ConfigUtil.GetCameraPath(name); }
 
 		internal bool isCurrentlySelectedInSettings => Coordinator.instance && Coordinator.instance.settingsView.isActiveAndEnabled && SettingsView.cam == this;
@@ -22,7 +23,6 @@ namespace Camera2.Behaviours {
 		internal CameraSettings settings { get; private set; } = null;
 		internal RenderTexture renderTexture { get; private set; } = null;
 
-		internal CameraDesktopView previewImage { get; private set; } = null;
 		internal PositionableCam worldCam { get; private set; } = null;
 
 		Smoothfollow follow;
@@ -39,27 +39,23 @@ namespace Camera2.Behaviours {
 			var w = (int)Math.Round(settings.viewRect.width * Screen.width * settings.renderScale);
 			var h = (int)Math.Round(settings.viewRect.height * Screen.height * settings.renderScale);
 
-			var sizeChanged = renderTexture == null || renderTexture.width != w || renderTexture.height != h || renderTexture.antiAliasing != settings.antiAliasing;
+			CamManager.customScreen.Invalidate();
+			if(renderTexture != null && renderTexture.width == w && renderTexture.height == h && renderTexture.antiAliasing == settings.antiAliasing)
+				return;
 
-			if(sizeChanged) {
-				if(renderTexture != null)
-					renderTexture.Release();
+			if(renderTexture != null)
+				Destroy(renderTexture);
 
-				renderTexture = new RenderTexture(w, h, 24) { //, RenderTextureFormat.ARGB32
-					useMipMap = false,
-					antiAliasing = settings.antiAliasing,
-					anisoLevel = 1,
-					useDynamicScale = false
-				};
+			renderTexture = new RenderTexture(w, h, 24) {
+				useMipMap = false,
+				antiAliasing = settings.antiAliasing,
+				anisoLevel = 1,
+				useDynamicScale = false
+			};
 
-				UCamera.aspect = (float)w / (float)h;
-				UCamera.targetTexture = renderTexture;
-				if(worldCam != null)
-					worldCam.SetSource(this);
-			}
-
-			if(previewImage != null && (sizeChanged || previewImage.rekt.anchorMin != settings.viewRect.MinAnchor()))
-				previewImage.SetSource(this);
+			UCamera.aspect = (float)w / h;
+			UCamera.targetTexture = renderTexture;
+			worldCam.SetSource(this);
 		}
 
 		internal void ShowWorldCamIfNecessary() {
@@ -84,17 +80,8 @@ namespace Camera2.Behaviours {
 			"FirstPersonFlyingController", "SimpleCameraController"
 		};
 
-		public void Init(string name, CameraDesktopView presentor = null, bool loadConfig = false, bool rename = false) {
-			if(this.name != null) {
-				if(rename) {
-					this.name = name;
-					if(loadConfig) settings.Load(true);
-				}
-				return;
-			}
-
+		public void Init(string name, bool loadConfig) {
 			this.name = name;
-			previewImage = presentor;
 
 			var camClone = Instantiate(HookMainCamera.current.gameObject, Vector3.zero, Quaternion.identity, transform);
 			camClone.name = "Cam";
@@ -142,8 +129,7 @@ namespace Camera2.Behaviours {
 		}
 
 		private void OnEnable() {
-			if(previewImage != null)
-				previewImage.gameObject.SetActive(true);
+			CamManager.customScreen.Invalidate();
 			ShowWorldCamIfNecessary();
 		}
 
@@ -152,19 +138,10 @@ namespace Camera2.Behaviours {
 			follow360.Reset();
 			movementScript.Reset();
 
-			if(previewImage != null)
-				previewImage.gameObject.SetActive(false);
-
+			CamManager.customScreen.Invalidate();
 			ShowWorldCamIfNecessary();
 		}
 
-		internal bool destroying { get; private set; } = false;
-		private void OnDestroy() {
-			destroying = true;
-			gameObject.SetActive(false);
-
-			if(previewImage != null) Destroy(previewImage.gameObject);
-			Destroy(gameObject);
-		}
+		private void OnDestroy() => Destroy(renderTexture);
 	}
 }

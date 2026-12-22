@@ -281,7 +281,7 @@ namespace Camera2.Configuration {
 			set {
 				cam.UCamera.depth = value;
 				if(isLoaded)
-					CamManager.ApplyCameraValues(viewLayer: true);
+					CamManager.customScreen.Invalidate();
 			}
 		}
 
@@ -350,9 +350,6 @@ namespace Camera2.Configuration {
 			}
 
 			public Rect ToRect() => new Rect(x, y, width, height);
-
-			public Vector2 MinAnchor() => new Vector2(x, y);
-			public Vector2 MaxAnchor() => new Vector2(x + width, y + height);
 		}
 
 		[JsonConverter(typeof(ScreenRectConverter)), JsonProperty("viewRect")]
