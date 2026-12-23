@@ -1,4 +1,4 @@
-﻿using Camera2.Behaviours;
+﻿using UnityEngine;
 using System;
 using System.Net;
 using System.Net.Sockets;
@@ -32,7 +32,7 @@ namespace Camera2.VMC {
 			"XPOSYPOSZPOSXROTYROTZROTWROT_FOV"
 		);
 
-		public unsafe void SendCamPos(Cam2 camera) {
+		public unsafe void SendCamPos(Pose pose, float fov) {
 			fixed(byte* prt = buf) {
 				uint rev(float x) {
 					var value = (byte*)&x;
@@ -42,14 +42,14 @@ namespace Camera2.VMC {
 
 				var p = (uint*)(prt + buf.Length - (4 * 8));
 
-				p[0] = rev(camera.transformchain.position.x);
-				p[1] = rev(camera.transformchain.position.y);
-				p[2] = rev(camera.transformchain.position.z);
-				p[3] = rev(camera.transformchain.rotation.x);
-				p[4] = rev(camera.transformchain.rotation.y);
-				p[5] = rev(camera.transformchain.rotation.z);
-				p[6] = rev(camera.transformchain.rotation.w);
-				p[7] = rev(camera.settings.effectiveFOV);
+				p[0] = rev(pose.position.x);
+				p[1] = rev(pose.position.y);
+				p[2] = rev(pose.position.z);
+				p[3] = rev(pose.rotation.x);
+				p[4] = rev(pose.rotation.y);
+				p[5] = rev(pose.rotation.z);
+				p[6] = rev(pose.rotation.w);
+				p[7] = rev(fov);
 			}
 
 			_socket.Send(buf);

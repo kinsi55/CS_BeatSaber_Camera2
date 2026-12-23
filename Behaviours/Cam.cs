@@ -126,7 +126,7 @@ namespace Camera2.Behaviours {
 		}
 
 		private void LateUpdate() {
-			UCamera.enabled = follow.TryGetPose(out transformchain.origin);
+			UCamera.enabled = follow.TryGetPose(out transformchain.origin, out transformchain.playerSpace);
 			if(!UCamera.enabled)
 				return;
 

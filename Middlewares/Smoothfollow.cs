@@ -69,15 +69,14 @@ namespace Camera2.Middlewares {
 			return HookMainCamera.playerSpace;
 		}
 
-		public bool TryGetPose(out Pose result) {
+		public bool TryGetPose(out Pose result, out Transform space) {
+			space = null;
 			result = Pose.identity;
 			if(settings.type == CameraType.Positionable) {
 				Reset();
-				var space = PlayerSpace();
-				if(space == null || (!settings.ModmapExtensions.moveWithMap && space.name == "NoodleRoomOffset"))
-					return true;
-
-				space.GetPositionAndRotation(out result.position, out result.rotation);
+				space = PlayerSpace();
+				if(!settings.ModmapExtensions.moveWithMap && space != null && space.name == "NoodleRoomOffset")
+					space = null;
 				return true;
 			}
 
@@ -108,7 +107,8 @@ namespace Camera2.Middlewares {
 					if(!replay.isInReplay)
 						continue;
 
-					result = Smooth(new Pose(replay.localHeadPosition, replay.localHeadRotation), replay, PlayerSpace());
+					space = PlayerSpace();
+					result = Smooth(new Pose(replay.localHeadPosition, replay.localHeadRotation), replay, space);
 					return true;
 				}
 			}
@@ -120,7 +120,8 @@ namespace Camera2.Middlewares {
 			}
 
 			head.GetLocalPositionAndRotation(out result.position, out result.rotation);
-			result = Smooth(result, head, follower ? head.parent : PlayerSpace());
+			space = follower ? head.parent : PlayerSpace();
+			result = Smooth(result, head, space);
 			return true;
 		}
 
@@ -152,8 +153,7 @@ namespace Camera2.Middlewares {
 				pose.rotation = Quaternion.Slerp(smoothed.rotation, pose.rotation, Time.deltaTime * settings.Smoothfollow.rotation);
 			smoothed.rotation = pose.rotation;
 
-			// Only smooth head motion. Platform and map movement apply immediately.
-			return space == null ? pose : pose.GetTransformedBy(space);
+			return pose;
 		}
 
 		static float ClampAngle(float angle, float from, float to) {
