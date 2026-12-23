@@ -22,6 +22,7 @@ namespace Camera2.Behaviours {
 		internal Camera UCamera { get; private set; } = null;
 		internal CameraSettings settings { get; private set; } = null;
 		internal RenderTexture renderTexture { get; private set; } = null;
+		internal RenderTexture sceneDepth { get; private set; }
 
 		internal PositionableCam worldCam { get; private set; } = null;
 
@@ -42,19 +43,28 @@ namespace Camera2.Behaviours {
 			var w = (int)Math.Round(settings.viewRect.width * Screen.width * settings.renderScale);
 			var h = (int)Math.Round(settings.viewRect.height * Screen.height * settings.renderScale);
 
+			UpdateDepthTextureActive();
+			bool separateDepth = CamPostProcessor.showDepth || settings.PostProcessing.activeDepth == DepthSource.Scene;
+			int samples = settings.antiAliasing;
 			CamManager.customScreen.Invalidate();
-			if(renderTexture != null && renderTexture.width == w && renderTexture.height == h && renderTexture.antiAliasing == settings.antiAliasing)
+			if(renderTexture != null && renderTexture.width == w && renderTexture.height == h &&
+				renderTexture.antiAliasing == samples && (sceneDepth != null) == separateDepth)
 				return;
 
-			if(renderTexture != null)
-				Destroy(renderTexture);
+			ReleaseTargets();
 
-			renderTexture = new RenderTexture(w, h, 24) {
-				useMipMap = false,
-				antiAliasing = settings.antiAliasing,
-				anisoLevel = 1,
-				useDynamicScale = false
+			// Match HDR so Unity doesn't redirect scene rendering to a private intermediate.
+			var format = separateDepth && UCamera.allowHDR ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.Default;
+			renderTexture = new RenderTexture(w, h, separateDepth ? 0 : 24, format) {
+				antiAliasing = samples
 			};
+
+			if(separateDepth) {
+				sceneDepth = new RenderTexture(w, h, 24, RenderTextureFormat.Depth) {
+					antiAliasing = samples,
+					bindTextureMS = samples > 1
+				};
+			}
 
 			UCamera.aspect = (float)w / h;
 			UCamera.targetTexture = renderTexture;
@@ -69,7 +79,7 @@ namespace Camera2.Behaviours {
 		}
 
 		internal void UpdateDepthTextureActive() {
-			UCamera.depthTextureMode = HookSettingsManager.useDepthTexture || settings.PostProcessing.forceDepthTexture
+			UCamera.depthTextureMode = CamPostProcessor.showDepth || HookSettingsManager.useDepthTexture || settings.PostProcessing.activeDepth == DepthSource.Rendered
 				? DepthTextureMode.Depth : DepthTextureMode.None;
 		}
 
@@ -138,6 +148,12 @@ namespace Camera2.Behaviours {
 			CamManager.customScreen.Invalidate();
 		}
 
-		private void OnDestroy() => Destroy(renderTexture);
+		private void OnDestroy() => ReleaseTargets();
+
+		void ReleaseTargets() {
+			Destroy(renderTexture);
+			Destroy(sceneDepth);
+			sceneDepth = null;
+		}
 	}
 }

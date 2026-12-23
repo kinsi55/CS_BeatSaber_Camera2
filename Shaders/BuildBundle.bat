@@ -16,10 +16,11 @@ echo {"dependencies":{}}> "%project%\Packages\manifest.json"
 for %%S in (BuildBundle CameraModel) do (
     copy /y "%~dp0%%S.cs.txt" "%assets%\Editor\%%S.cs" >nul || exit /b 1
 )
-for %%S in (VolumetricBlit LuminanceKey TexOuline CameraHandle) do (
+for %%S in (VolumetricBlit LuminanceKey TexOuline CameraHandle DepthComparison) do (
     copy /y "%~dp0%%S.shader" "%assets%\" >nul || exit /b 1
 )
 
+copy /y "%~dp0SceneDepth.cginc" "%assets%\" >nul || exit /b 1
 echo Building camera2utils...
 "%UNITY_EDITOR%" -batchmode -quit -projectPath "%project%" -executeMethod BuildBundle.Run -logFile "%project%\build.log"
 if errorlevel 1 (

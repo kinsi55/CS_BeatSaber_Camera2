@@ -14,17 +14,19 @@ namespace Camera2.Behaviours {
 		Cam2 dragging;
 		Vector2 start, corner, lastMouse;
 		Rect preview;
+		RawImage background;
 
 		void Awake() {
 			DontDestroyOnLoad(gameObject);
 			var canvas = gameObject.AddComponent<Canvas>();
 			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 			canvas.sortingOrder = short.MinValue;
-#if !DEBUG
-			var background = CreateImage("Background");
-			background.color = Color.black;
+			background = CreateImage("Background");
+			background.texture = Plugin.Checkerboard;
 			background.rectTransform.anchorMin = Vector2.zero;
 			background.rectTransform.anchorMax = Vector2.one;
+#if DEBUG
+			background.enabled = false;
 #endif
 		}
 
@@ -88,6 +90,7 @@ namespace Camera2.Behaviours {
 			var size = new Vector2(Screen.width, Screen.height);
 			if(size != screenSize) {
 				screenSize = size;
+				background.uvRect = new Rect(Vector2.zero, size / 32f);
 				foreach(var cam in CamManager.cams.Values)
 					cam.UpdateRenderTextureAndView();
 				Invalidate();
@@ -176,6 +179,12 @@ namespace Camera2.Behaviours {
 		}
 
 		static void HandleShortcuts() {
+#if DEBUG
+			if(Input.GetKeyDown(KeyCode.F8)) {
+				CamPostProcessor.CycleDepthView();
+				return;
+			}
+#endif
 			if(Input.GetKeyDown(KeyCode.F1)) {
 				if(Input.GetKey(KeyCode.LeftControl) && Input.GetKey(KeyCode.LeftShift)) {
 					Plugin.Log.Info("Reloading Camera2 Config...");

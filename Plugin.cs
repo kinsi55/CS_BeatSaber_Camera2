@@ -18,8 +18,12 @@ namespace Camera2 {
 		internal static Harmony harmony { get; private set; }
 
 		internal static Material ShaderMat_LuminanceKey;
+#if DEBUG
+		internal static Material DepthComparison;
+#endif
 		internal static Material ShaderMat_Outline;
 		internal static Shader Shader_VolumetricBlit;
+		internal static Texture2D Checkerboard;
 		internal static Mesh CameraMesh;
 		internal static Material CameraMaterial, CameraHoverMaterial;
 
@@ -44,12 +48,16 @@ namespace Camera2 {
 #else
 			var bundle = AssetBundle.LoadFromFile(DevBundlePath());
 #endif
+			Checkerboard = bundle.LoadAsset<Texture2D>("checkerboard.asset");
 			CameraMesh = bundle.LoadAsset<Mesh>("camera.asset");
 			CameraMaterial = new Material(bundle.LoadAsset<Shader>("camerahandle.shader"));
 			CameraHoverMaterial = new Material(CameraMaterial) { color = Color.cyan };
 			ShaderMat_LuminanceKey = new Material(bundle.LoadAsset<Shader>("luminancekey.shader"));
 			ShaderMat_Outline = new Material(bundle.LoadAsset<Shader>("texouline.shader"));
 			Shader_VolumetricBlit = bundle.LoadAsset<Shader>("volumetricblit.shader");
+#if DEBUG
+			DepthComparison = new Material(bundle.LoadAsset<Shader>("depthcomparison.shader"));
+#endif
 			bundle.Unload(false);
 		}
 
