@@ -229,13 +229,28 @@ namespace Camera2.UI {
 			get => cam.settings.Follow360.smoothing; set { cam.settings.Follow360.smoothing = value; }
 		}
 
+		internal string postprocessing_transparencyMode {
+			get => (string)transparencyModes[(int)cam.settings.PostProcessing.transparencyMode.Value];
+			set {
+				cam.settings.PostProcessing.transparencyMode = (TransparencyMode)transparencyModes.IndexOf(value);
+				cam.UpdateRenderTextureAndView();
+				NotifyPropertyChanged(nameof(transparencyEnabled));
+				NotifyPropertyChanged(nameof(useColorThreshold));
+			}
+		}
+		internal DepthSource postprocessing_transparencyDepthSource {
+			get => cam.settings.PostProcessing.transparencyDepthSource;
+			set {
+				cam.settings.PostProcessing.transparencyDepthSource = value;
+				cam.UpdateRenderTextureAndView();
+			}
+		}
 		internal float postprocessing_transparencyThreshold {
-			get => cam.settings.PostProcessing.transparencyThreshold; set { cam.settings.PostProcessing.transparencyThreshold = value; }
+			get => cam.settings.PostProcessing.transparencyThreshold;
+			set => cam.settings.PostProcessing.transparencyThreshold = value;
 		}
-		internal bool postprocessing_forceDepthTexture {
-			get => cam.settings.PostProcessing.forceDepthTexture; set { cam.settings.PostProcessing.forceDepthTexture = value; }
-		}
-
+		internal bool transparencyEnabled => cam.settings.PostProcessing.transparencyMode != TransparencyMode.Off;
+		internal bool useColorThreshold => cam.settings.PostProcessing.transparencyMode == TransparencyMode.DepthAndColor;
 
 		internal float viewRect_x {
 			get => cam.settings.viewRect.x; set => cam.settings.SetViewRect(value, null, null, null);
@@ -278,6 +293,8 @@ namespace Camera2.UI {
 
 
 		private static readonly List<object> types = new List<object> { CameraType.FirstPerson, CameraType.Positionable, CameraType.Follower };
+		private static readonly List<object> transparencyModes = new List<object> { "Off", "Depth + Color", "Depth" };
+		private static readonly List<object> depthSources = new List<object> { DepthSource.Rendered, DepthSource.Scene };
 		private static readonly List<object> antiAliasingLevels = new List<object> { 1, 2, 4, 8 };
 		private static readonly List<object> worldCamVisibilities = Enum.GetValues(typeof(WorldCamVisibility)).Cast<object>().ToList();
 		private static readonly List<object> visibilities_Walls = Enum.GetValues(typeof(WallVisiblity)).Cast<object>().ToList();

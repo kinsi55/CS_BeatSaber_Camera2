@@ -112,27 +112,21 @@
 	<tab tags='tabs' tab-name='Effects'>
 		<vertical horizontal-fit='PreferredSize' vertical-fit='PreferredSize'>
 			<modifier-container child-expand-width='true' horizontal-fit='PreferredSize' pad-bottom='5'>
-				<horizontal preferred-width="90">
-					<text color="#EEC" font-size="4" align="Center" word-wrapping="true"
-						text="⚠ Having Smoke on in the Graphics settings can cause issues"
-					/>
-				</horizontal>
-				<horizontal preferred-width="90">
-					<text color="#CCC" font-size="4" align="Center" word-wrapping="true"
-						text="ⓘ The ingame Preview of Cameras does not have transparency. To see the full Effect check the desktop view"
-					/>
-				</horizontal>
-				<horizontal preferred-width="90" pad-bottom="5">
-					<text color="#CCC" font-size="4" align="Center" word-wrapping="true"
-						text="ⓘ You can shorten the Render Distance limit of this Camera in the Visibility Tab to, depending on your intended use, improve the transparency"
-					/>
-				</horizontal>
-				<checkbox text='Force Depth Texture' value='postprocessing_forceDepthTexture' bind-value='true' apply-on-change='true'
-					hover-hint='Forces a Depthtexture to be rendered for this Camera, even if your Graphic settings dont need it (Only Smoke needs it). Used by Transparency to better decide what should be transparent'
+				<dropdown-list-setting text='Transparency Mode' value='postprocessing_transparencyMode' choices='transparencyModes' bind-value='true' apply-on-change='true'
+					hover-hint='Depth uses only geometry. Depth + Color also keeps bright pixels without depth.'
 				/>
-				<slider-setting text='Transparency Threshold *' min='0' max='79.5' increment='0.5' value='postprocessing_transparencyThreshold' bind-value='true' apply-on-change='true'/>
+				<dropdown-list-setting text='Transparency Depth Source¹' value='postprocessing_transparencyDepthSource' interactable='~transparencyEnabled' choices='depthSources' bind-value='true' apply-on-change='true'
+					hover-hint='Rendered uses the camera depth texture. Scene uses the depth buffer after transparent objects have rendered.'
+				/>
+				<slider-setting text='Transparency Color Threshold' min='0' max='79.5' increment='0.5' value='postprocessing_transparencyThreshold' bind-value='true' apply-on-change='true'
+					hover-hint='Higher values remove more color in Depth + Color mode.'
+				/>
 			</modifier-container>
-			<text text="* Higher = More Transparent, 0 = Off" color="#CCC" font-size="3" align="Center"/>
+			<horizontal preferred-width="90">
+				<text color="#CCC" font-size="4" align="Center" word-wrapping="true"
+					text='[1] "Scene" is faster than Rendered, Rendered might give the more desirable result (Compare yourself and decide)'
+				/>
+			</horizontal>
 		</vertical>
 	</tab>
 

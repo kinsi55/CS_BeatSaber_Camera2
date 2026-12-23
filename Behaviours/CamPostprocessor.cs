@@ -1,36 +1,89 @@
 using Camera2.Interfaces;
+using Camera2.Managers;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Camera2.Behaviours {
-	class Settings_PostProcessing : CameraSubSettings {
-		public float transparencyThreshold = 0f;
+	enum TransparencyMode { Off, DepthAndColor, Depth }
+	enum DepthSource { Rendered, Scene }
 
-		private bool _forceDepthTexture = false;
-		public bool forceDepthTexture {
-			get => _forceDepthTexture;
-			set {
-				_forceDepthTexture = value;
-				if(settings.isLoaded)
-					settings.cam.UpdateDepthTextureActive();
-			}
-		}
+	class Settings_PostProcessing : CameraSubSettings {
+		[JsonConverter(typeof(StringEnumConverter))]
+		public TransparencyMode? transparencyMode;
+		[JsonConverter(typeof(StringEnumConverter))]
+		public DepthSource transparencyDepthSource = DepthSource.Scene;
+		public float transparencyThreshold;
+
+		internal DepthSource? activeDepth => transparencyMode == TransparencyMode.Off ? (DepthSource?)null : transparencyDepthSource;
 	}
 
 	class CamPostProcessor : MonoBehaviour {
 		static readonly int Threshold = Shader.PropertyToID("_Threshold");
-		static readonly int HasDepth = Shader.PropertyToID("_HasDepth");
+		static readonly int DepthInput = Shader.PropertyToID("_DepthInput");
+		static readonly int DepthOnly = Shader.PropertyToID("_DepthOnly");
+		static readonly int SceneDepth = Shader.PropertyToID("_SceneDepth");
 
 		Cam2 cam;
 
-		public void Init(Cam2 cam) {
-			this.cam = cam;
+#if DEBUG
+		enum DepthView { Normal, CameraDepthTexture, SceneDepth, Difference }
+		static DepthView view;
+		internal static bool showDepth => view != DepthView.Normal;
+
+		internal static void CycleDepthView() {
+			bool wasActive = showDepth;
+			view = view == DepthView.Difference ? DepthView.Normal : view + 1;
+			Plugin.Log.Info($"Camera2 output: {view}");
+			Plugin.DepthComparison.SetInt("_Mode", (int)view);
+			if(wasActive == showDepth)
+				return;
+
+			foreach(var camera in CamManager.cams.Values)
+				camera.UpdateRenderTextureAndView();
 		}
+#else
+		internal const bool showDepth = false;
+#endif
+
+		// Keep automatic color resolve for the game effects, but preserve every depth sample.
+		void OnPreCull() {
+			if(cam.sceneDepth != null)
+				cam.UCamera.SetTargetBuffers(cam.renderTexture.colorBuffer, cam.sceneDepth.depthBuffer);
+		}
+
+		void BindDepth(Material material) {
+			if(cam.sceneDepth.bindTextureMS)
+				material.EnableKeyword("CAM2_DEPTH_MS");
+			else
+				material.DisableKeyword("CAM2_DEPTH_MS");
+			material.SetTexture(SceneDepth, cam.sceneDepth, RenderTextureSubElement.Depth);
+		}
+
+		void OnPostRender() {
+			// SetTargetBuffers clears targetTexture. Restore it before the first OnRenderImage.
+			if(cam.sceneDepth != null)
+				cam.UCamera.targetTexture = cam.renderTexture;
+		}
+
+		public void Init(Cam2 cam) => this.cam = cam;
 
 		void OnRenderImage(RenderTexture source, RenderTexture dest) {
 			var key = Plugin.ShaderMat_LuminanceKey;
+#if DEBUG
+			if(showDepth) {
+				BindDepth(Plugin.DepthComparison);
+				Graphics.Blit(source, dest, Plugin.DepthComparison);
+			} else
+#endif
 			if(enabled && key) {
-				key.SetFloat(Threshold, cam.settings.PostProcessing.transparencyThreshold);
-				key.SetFloat(HasDepth, cam.UCamera.depthTextureMode != DepthTextureMode.None ? 1 : 0);
+				var settings = cam.settings.PostProcessing;
+				key.SetFloat(Threshold, settings.transparencyThreshold);
+				key.SetFloat(DepthOnly, settings.transparencyMode == TransparencyMode.Depth ? 1 : 0);
+				key.SetFloat(DepthInput, settings.transparencyMode == TransparencyMode.Off ? 0 : cam.sceneDepth != null ? 2 : 1);
+				if(cam.sceneDepth != null)
+					BindDepth(key);
 
 				if(cam.isCurrentlySelectedInSettings) {
 					var temp = RenderTexture.GetTemporary(source.descriptor);

@@ -185,9 +185,6 @@
 		</Reference>
 	</ItemGroup>
 	<ItemGroup>
-		<None Include="Utils\BloomShite.cs" />
-	</ItemGroup>
-	<ItemGroup>
 		<EmbeddedResource Include="manifest.json" />
 		<EmbeddedResource Include="Shaders\camera2utils" />
 		<EmbeddedResource Include="UI\Views\camList.bsml" />

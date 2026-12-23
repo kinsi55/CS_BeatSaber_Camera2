@@ -118,11 +118,11 @@ namespace Camera2.Configuration {
 			ModmapExtensions = CameraSubSettings.GetFor<Settings_ModmapExtensions>(this);
 			Follow360 = CameraSubSettings.GetFor<Settings_Follow360>(this);
 			VMCProtocol = CameraSubSettings.GetFor<Settings_VMCAvatar>(this);
-			PostProcessing = CameraSubSettings.GetFor<Settings_PostProcessing>(this);
 		}
 
 		public void Load(bool loadConfig = true) {
 			isLoaded = false;
+			PostProcessing = CameraSubSettings.GetFor<Settings_PostProcessing>(this);
 			// Set default value incase they're not loaded from JSON
 			FOV = 90f;
 
@@ -132,6 +132,9 @@ namespace Camera2.Configuration {
 			} else {
 				layer = CamManager.cams.Count == 0 ? 1 : CamManager.cams.Max(x => x.Value.settings.layer) + 1;
 			}
+			// Older configs used a zero threshold to disable transparency.
+			PostProcessing.transparencyMode ??= PostProcessing.transparencyThreshold > 0 ? TransparencyMode.DepthAndColor : TransparencyMode.Off;
+
 			// We always save after loading, even if its a fresh load. This will make sure to migrate configs after updates.
 #if !DEV
 			Save();
@@ -141,7 +144,6 @@ namespace Camera2.Configuration {
 
 			ApplyPositionAndRotation();
 			ApplyLayerBitmask();
-			cam.UpdateDepthTextureActive();
 			if(cam.isActiveAndEnabled)
 				cam.UpdateWorldCameraVisibility();
 
