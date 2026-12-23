@@ -1,0 +1,86 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+// Bake the handle once, with the optical axis along +Z and the lens just behind the camera.
+static class CameraModel {
+	public static void Build() {
+		var vertices = new List<Vector3>();
+		var colors = new List<Color32>();
+		var triangles = new List<int>();
+
+		// Extrude a chamfered rectangle or a circular lens section. Dimensions in millimetres.
+		void Part(int rgb, int x, int y, int z, int width, int height, int depth, int bevel = 0, int flare = 0) {
+			var color = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+			float w = width / 2f, h = height / 2f;
+			var rim = new[] {
+				new Vector2(w, h-bevel), new Vector2(w-bevel, h), new Vector2(bevel-w, h), new Vector2(-w, h-bevel),
+				new Vector2(-w, bevel-h), new Vector2(bevel-w, -h), new Vector2(w-bevel, -h), new Vector2(w, bevel-h)
+			};
+			if(bevel == 0) {
+				rim = new Vector2[16];
+				for(int i = 0; i < rim.Length; i++) {
+					float a = i * 2 * Mathf.PI / rim.Length;
+					rim[i] = new Vector2(w * Mathf.Cos(a), h * Mathf.Sin(a));
+				}
+			}
+
+			int start = vertices.Count;
+			foreach(var point in rim) {
+				vertices.Add(new Vector3(x + point.x, y + point.y, z) * .001f);
+				vertices.Add(new Vector3(x + point.x * (w + flare) / w, y + point.y * (h + flare) / h, z + depth) * .001f);
+				colors.Add(color);
+				colors.Add(color);
+			}
+			for(int i = 0; i < rim.Length; i++) {
+				int a = start + i * 2, b = start + (i + 1) % rim.Length * 2;
+				triangles.AddRange(new[] { a, b, b+1, a, b+1, a+1 });
+				if(i > 0 && i < rim.Length - 1)
+					triangles.AddRange(new[] { start, b, a, start+1, a+1, b+1 });
+			}
+		}
+
+		const int body = 0x51637B, rubber = 0x2B384E, trim = 0xCFDBE6, red = 0xFF3D47;
+
+		// Tape deck, side stripe, rear battery and shoulder pad.
+		Part(body, 0, -4, -246, 94, 103, 158, 9);
+		Part(trim, 0, 4, -228, 98, 70, 116, 5);
+		Part(red, 0, 23, -229, 100, 8, 118, 2);
+		Part(rubber, 0, -5, -273, 81, 92, 29, 7);
+		Part(rubber, 0, -57, -251, 85, 23, 102, 8);
+		for(int z = -217; z < -175; z += 10)
+			Part(rubber, 0, -5, z, 100, 21, 5, 2);
+
+		// Open carry handle and front/rear tally lights.
+		Part(rubber, 0, 64, -223, 25, 45, 17, 4);
+		Part(rubber, 0, 64, -124, 25, 45, 17, 4);
+		Part(0x46566D, 0, 84, -226, 31, 16, 133, 5);
+		Part(red, 0, 84, -95, 21, 9, 5, 2);
+		Part(red, 0, 33, -275, 29, 8, 4, 2);
+
+		// Side viewfinder with a rubber eyecup facing the operator.
+		Part(body, -46, 37, -119, 62, 18, 19, 3);
+		Part(rubber, -73, 37, -160, 36, 36, 72);
+		Part(trim, -73, 37, -164, 37, 37, 6);
+		Part(rubber, -73, 37, -186, 47, 47, 23);
+		Part(0x456183, -73, 37, -187, 29, 29, 2);
+
+		// Zoom barrel, focus ring and flared rectangular lens hood.
+		Part(rubber, 0, 0, -91, 85, 85, 29);
+		Part(body, 0, 0, -63, 72, 72, 22);
+		Part(0x26CFEF, 0, 0, -52, 77, 77, 6);
+		Part(rubber, 0, 0, -43, 87, 76, 35, 7, 17);
+		Part(0x7286A0, 0, 0, -10, 121, 110, 3, 7);
+		Part(0x0B1321, 0, 0, -8, 113, 102, 2, 5);
+		Part(0x236190, 0, 0, -8, 82, 82, 3);
+		Part(0x101C40, 0, 0, -6, 65, 65, 3);
+		Part(0xAAEFFF, 16, 16, -4, 14, 14, 2);
+
+		var mesh = new Mesh { name = "Camera" };
+		mesh.SetVertices(vertices);
+		mesh.SetColors(colors);
+		mesh.SetTriangles(triangles, 0);
+		mesh.RecalculateNormals();
+		AssetDatabase.CreateAsset(mesh, "Assets/Camera.asset");
+	}
+}

@@ -20,6 +20,8 @@ namespace Camera2 {
 		internal static Material ShaderMat_LuminanceKey;
 		internal static Material ShaderMat_Outline;
 		internal static Shader Shader_VolumetricBlit;
+		internal static Mesh CameraMesh;
+		internal static Material CameraMaterial, CameraHoverMaterial;
 
 		[Init]
 		/// <summary>
@@ -36,20 +38,25 @@ namespace Camera2 {
 		}
 
 		internal static void LoadShaders() {
-			void LoadNormalShaders(AssetBundle bundle) {
-				ShaderMat_LuminanceKey = new Material(bundle.LoadAsset<Shader>("luminancekey.shader"));
-				ShaderMat_Outline = new Material(bundle.LoadAsset<Shader>("texouline.shader"));
-				Shader_VolumetricBlit = bundle.LoadAsset<Shader>("volumetricblit.shader");
-				bundle.Unload(false);
-			}
-
 #if !DEV
-			using(var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Camera2.Shaders.camera2utils"))
-				LoadNormalShaders(AssetBundle.LoadFromStream(stream));
+			using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Camera2.Shaders.camera2utils");
+			var bundle = AssetBundle.LoadFromStream(stream);
 #else
-			LoadNormalShaders(AssetBundle.LoadFromFile(@"D:\Unity Shit\Projects\AssetBundlePacker\Assets\StreamingAssets\camera2utils"));
+			var bundle = AssetBundle.LoadFromFile(DevBundlePath());
 #endif
+			CameraMesh = bundle.LoadAsset<Mesh>("camera.asset");
+			CameraMaterial = new Material(bundle.LoadAsset<Shader>("camerahandle.shader"));
+			CameraHoverMaterial = new Material(CameraMaterial) { color = Color.cyan };
+			ShaderMat_LuminanceKey = new Material(bundle.LoadAsset<Shader>("luminancekey.shader"));
+			ShaderMat_Outline = new Material(bundle.LoadAsset<Shader>("texouline.shader"));
+			Shader_VolumetricBlit = bundle.LoadAsset<Shader>("volumetricblit.shader");
+			bundle.Unload(false);
 		}
+
+#if DEV
+		static string DevBundlePath([System.Runtime.CompilerServices.CallerFilePath] string file = "") =>
+			System.IO.Path.Combine(System.IO.Path.GetDirectoryName(file), "Shaders", "camera2utils");
+#endif
 
 		[OnStart]
 		public void OnApplicationStart() {
