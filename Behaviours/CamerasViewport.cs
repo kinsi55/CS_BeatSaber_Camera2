@@ -3,11 +3,12 @@ using Camera2.Managers;
 using Camera2.Utils;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Camera2.Behaviours {
 	class CamerasViewport : MonoBehaviour {
 		readonly List<Cam2> views = new List<Cam2>();
-		DesktopCompositor compositor;
+		readonly List<RawImage> images = new List<RawImage>();
 		Vector2 screenSize;
 		bool dirty;
 		Cam2 dragging;
@@ -16,27 +17,35 @@ namespace Camera2.Behaviours {
 
 		void Awake() {
 			DontDestroyOnLoad(gameObject);
-			compositor = new DesktopCompositor();
-			// Request the pre-overlay callback even when no UI Toolkit panels are open.
-			Canvas.SetExternalCanvasEnabled(true);
+			var canvas = gameObject.AddComponent<Canvas>();
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+			canvas.sortingOrder = short.MinValue;
+#if !DEBUG
+			var background = CreateImage("Background");
+			background.color = Color.black;
+			background.rectTransform.anchorMin = Vector2.zero;
+			background.rectTransform.anchorMax = Vector2.one;
+#endif
+		}
+
+		RawImage CreateImage(string name) {
+			var image = new GameObject(name, typeof(RectTransform)).AddComponent<RawImage>();
+			image.rectTransform.SetParent(transform, false);
+			image.rectTransform.sizeDelta = Vector2.zero;
+			image.raycastTarget = false;
+			return image;
 		}
 
 		void OnEnable() => Invalidate();
 
 		void OnDisable() => dragging = null;
 
-		void OnDestroy() => compositor.Dispose();
-
 		public void Invalidate() => dirty = true;
 
-		internal void Present() {
-			if(dirty)
-				Rebuild();
+		void LateUpdate() {
+			if(!dirty)
+				return;
 
-			compositor.Present();
-		}
-
-		void Rebuild() {
 			dirty = false;
 			views.Clear();
 			foreach(var cam in CamManager.cams.Values) {
@@ -50,9 +59,24 @@ namespace Camera2.Behaviours {
 				views.Insert(index, cam);
 			}
 
-			compositor.Begin();
-			foreach(var cam in views)
-				compositor.Draw(cam.renderTexture, cam == dragging ? preview : cam.settings.viewRect.ToRect());
+			while(images.Count < views.Count)
+				images.Add(CreateImage("Camera view"));
+
+			for(int i = 0; i < images.Count; i++) {
+				var image = images[i];
+				image.gameObject.name = i < views.Count ? views[i].name : "Camera view";
+				image.gameObject.SetActive(i < views.Count);
+				if(i >= views.Count) {
+					image.texture = null;
+					continue;
+				}
+
+				var cam = views[i];
+				var rect = cam == dragging ? preview : cam.settings.viewRect.ToRect();
+				image.texture = cam.renderTexture;
+				image.rectTransform.anchorMin = rect.min;
+				image.rectTransform.anchorMax = rect.max;
+			}
 		}
 
 		static int Layer(Cam2 cam) => cam.isCurrentlySelectedInSettings ? int.MaxValue : cam.settings.layer;

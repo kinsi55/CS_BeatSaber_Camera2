@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.XR;
 
 namespace Camera2.Managers {
 
@@ -24,13 +23,11 @@ namespace Camera2.Managers {
 			foreach(int mask in Enum.GetValues(typeof(VisibilityMasks)))
 				clearedBaseCullingMask &= ~mask;
 
-			customScreen = new GameObject("Cam2_Viewport").AddComponent<CamerasViewport>();
+			customScreen = new GameObject("Cam2_Viewport_THIS_IS_NORMAL").AddComponent<CamerasViewport>();
 
 			LoadCameras();
 
 			ScenesManager.settings.Load();
-
-			XRSettings.gameViewRenderMode = GameViewRenderMode.None;
 
 			new GameObject("Cam2_Positioner", typeof(CamPositioner));
 		}
@@ -165,6 +162,7 @@ namespace Camera2.Managers {
 			cam.settings.Save();
 			File.Move(cam.configPath, ConfigUtil.GetCameraPath(newName));
 			cam.name = newName;
+			customScreen.Invalidate();
 			ScenesManager.settings.Save();
 
 			return true;
