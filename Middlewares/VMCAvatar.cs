@@ -45,24 +45,24 @@ namespace Camera2.Middlewares {
 		static OscClient sender;
 
 		static float prevFov;
-		static Vector3 prevPos;
-		static Quaternion prevRot;
+		static Pose prevPose;
 
 		public static void Send(Cam2 cam) {
-			if(cam.settings.VMCProtocol.mode == Configuration.VMCMode.Disabled)
+			var vmc = cam.settings.VMCProtocol;
+			if(vmc.mode == Configuration.VMCMode.Disabled)
 				return;
 
-			if(prevFov == cam.settings.effectiveFOV && prevPos == cam.transformchain.position && prevRot == cam.transformchain.rotation)
+			var pose = cam.transformchain.CalculatePose(includePlayerSpace: false);
+			var fov = cam.settings.effectiveFOV;
+			if(prevFov == fov && prevPose.position == pose.position && prevPose.rotation == pose.rotation)
 				return;
 
 			try {
-				sender ??= new OscClient(cam.settings.VMCProtocol.address);
-
-				sender.SendCamPos(cam);
+				sender ??= new OscClient(vmc.address);
+				sender.SendCamPos(pose, fov);
 			} catch { } finally {
-				prevFov = cam.settings.effectiveFOV;
-				prevPos = cam.transformchain.position;
-				prevRot = cam.transformchain.rotation;
+				prevFov = fov;
+				prevPose = pose;
 			}
 		}
 	}
