@@ -5,9 +5,11 @@ using UnityEngine;
 public static class BuildBundle {
 	public static void Run() {
 		Directory.CreateDirectory("Output");
+		CameraModel.Build();
 		var bundle = new AssetBundleBuild {
 			assetBundleName = "camera2utils",
-			assetNames = Directory.GetFiles("Assets", "*.shader")
+			assetNames = new[] { "Assets/Camera.asset", "Assets/CameraHandle.shader", "Assets/VolumetricBlit.shader",
+				"Assets/LuminanceKey.shader", "Assets/TexOuline.shader" }
 		};
 		if(!BuildPipeline.BuildAssetBundles("Output", new[] { bundle },
 			BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode,

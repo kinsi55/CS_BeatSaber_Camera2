@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -9,33 +8,22 @@ namespace Camera2.Behaviours {
 
 		public Cam2 cam { get; private set; }
 
-		private GameObject camOrigin;
+		private MeshRenderer body;
 		private GameObject camPreview;
 		private Material viewMaterial;
 
-		//private static Material hoverMaterial = new Material(Resources.FindObjectsOfTypeAll<Material>().FirstOrDefault(m => m.name == "HandleHologram"));
-		//private static Material normalMaterial = new Material(Resources.FindObjectsOfTypeAll<Material>().FirstOrDefault(m => m.name == "MenuShockwave"));
-		private static Material hoverMaterial;
-		private static Material normalMaterial;
-
-		private MeshRenderer renderer;
-
 		public void Awake() {
-			hoverMaterial ??= new Material(Shader.Find("Hidden/Internal-DepthNormalsTexture"));
-			normalMaterial ??= new Material(Shader.Find("Standard"));
-
 			DontDestroyOnLoad(gameObject);
 
-			camOrigin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-			camOrigin.transform.parent = transform;
-
-			camOrigin.transform.localScale = new Vector3(0.08f, 0.08f, 0.2f);
-			camOrigin.transform.localPosition = new Vector3(0, 0, -(camOrigin.transform.localScale.x * .3f));
-			camOrigin.transform.localEulerAngles = new Vector3(90f, 0, 0);
-
-			renderer = camOrigin.GetComponent<MeshRenderer>();
-			normalMaterial.color = new Color(255, 255, 175, 0.7f);
-			renderer.material = normalMaterial;
+			var model = new GameObject("Camera body");
+			model.transform.SetParent(transform, false);
+			model.AddComponent<MeshFilter>().sharedMesh = Plugin.CameraMesh;
+			body = model.AddComponent<MeshRenderer>();
+			body.sharedMaterial = Plugin.CameraMaterial;
+			var bounds = Plugin.CameraMesh.bounds;
+			var collider = model.AddComponent<BoxCollider>();
+			collider.center = bounds.center;
+			collider.size = bounds.size;
 
 			camPreview = GameObject.CreatePrimitive(PrimitiveType.Quad);
 			Destroy(camPreview.GetComponent<Collider>());
@@ -61,17 +49,9 @@ namespace Camera2.Behaviours {
 				camPreview.transform.localScale = new Vector3(size * cam.UCamera.aspect, size, 0);
 			}
 
-			if(cam.settings.worldCamUnderScreen) {
-				camOrigin.transform.localScale = new Vector3(0.08f, 0.08f, 0.2f);
-			} else {
-				camOrigin.transform.localScale = new Vector3(0.04f, 0.05f, 0.1f);
-			}
-
-			camPreview.transform.localPosition = new Vector3(
-				0, 
-				cam.settings.worldCamUnderScreen ? 0.15f + (camPreview.transform.localScale.y / 2f) : 0, 
-				camOrigin.transform.localPosition.z / 2
-			);
+			bool below = cam.settings.worldCamUnderScreen;
+			body.transform.localScale = below ? Vector3.one : Vector3.one * 0.5f;
+			camPreview.transform.localPosition = new Vector3(0, below ? 0.15f + camPreview.transform.localScale.y / 2f : 0, -0.012f);
 		}
 
 		public void OnPointerClick(PointerEventData eventData) {
@@ -82,11 +62,11 @@ namespace Camera2.Behaviours {
 		}
 
 		public void OnPointerEnter(PointerEventData eventData) {
-			renderer.material = hoverMaterial;
+			body.sharedMaterial = Plugin.CameraHoverMaterial;
 		}
 
 		public void OnPointerExit(PointerEventData eventData) {
-			renderer.material = normalMaterial;
+			body.sharedMaterial = Plugin.CameraMaterial;
 		}
 	}
 }

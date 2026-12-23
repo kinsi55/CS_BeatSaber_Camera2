@@ -13,8 +13,10 @@ for %%D in ("%assets%\Editor" "%project%\Packages" "%project%\ProjectSettings") 
 )
 echo {"dependencies":{}}> "%project%\Packages\manifest.json"
 > "%project%\ProjectSettings\ProjectVersion.txt" echo m_EditorVersion: 2019.3.15f1
-copy /y "%~dp0BuildBundle.cs.txt" "%assets%\Editor\BuildBundle.cs" >nul || exit /b 1
-for %%S in (VolumetricBlit LuminanceKey TexOuline) do (
+for %%S in (BuildBundle CameraModel) do (
+    copy /y "%~dp0%%S.cs.txt" "%assets%\Editor\%%S.cs" >nul || exit /b 1
+)
+for %%S in (VolumetricBlit LuminanceKey TexOuline CameraHandle) do (
     copy /y "%~dp0%%S.shader" "%assets%\" >nul || exit /b 1
 )
 
