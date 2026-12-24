@@ -4,6 +4,7 @@ Shader "Camera2/Handle" {
 	}
 	SubShader {
 		Pass {
+			Tags { "LightMode"="SRPDefaultUnlit" }
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

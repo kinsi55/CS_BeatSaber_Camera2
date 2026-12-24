@@ -4,6 +4,8 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.Universal;
 
 namespace Camera2.Behaviours {
 	enum TransparencyMode { Off, DepthAndColor, Depth }
@@ -19,13 +21,14 @@ namespace Camera2.Behaviours {
 		internal DepthSource? activeDepth => transparencyMode == TransparencyMode.Off ? (DepthSource?)null : transparencyDepthSource;
 	}
 
-	class CamPostProcessor : MonoBehaviour {
+	class CamPostProcessor : ScriptableRenderPass {
 		static readonly int Threshold = Shader.PropertyToID("_Threshold");
 		static readonly int DepthInput = Shader.PropertyToID("_DepthInput");
 		static readonly int DepthOnly = Shader.PropertyToID("_DepthOnly");
 		static readonly int SceneDepth = Shader.PropertyToID("_SceneDepth");
 
-		Cam2 cam;
+		static readonly BaseRenderFunc<PassData, UnsafeGraphContext> RenderPass = Render;
+		readonly Cam2 cam;
 
 #if DEBUG
 		enum DepthView { Normal, CameraDepthTexture, SceneDepth, Difference }
@@ -47,57 +50,78 @@ namespace Camera2.Behaviours {
 		internal const bool showDepth = false;
 #endif
 
-		// Keep automatic color resolve for the game effects, but preserve every depth sample.
-		void OnPreCull() {
-			if(cam.sceneDepth != null)
-				cam.UCamera.SetTargetBuffers(cam.renderTexture.colorBuffer, cam.sceneDepth.depthBuffer);
+		class PassData {
+			public RenderTexture color;
+			public TextureHandle temp, scene, rendered;
+			public Settings_PostProcessing settings;
+			public bool outline;
 		}
 
-		void BindDepth(Material material) {
-			if(cam.sceneDepth.bindTextureMS)
-				material.EnableKeyword("CAM2_DEPTH_MS");
-			else
-				material.DisableKeyword("CAM2_DEPTH_MS");
-			material.SetTexture(SceneDepth, cam.sceneDepth, RenderTextureSubElement.Depth);
+		public CamPostProcessor(Cam2 cam) {
+			this.cam = cam;
+			renderPassEvent = RenderPassEvent.AfterRendering;
 		}
 
-		void OnPostRender() {
-			// SetTargetBuffers clears targetTexture. Restore it before the first OnRenderImage.
-			if(cam.sceneDepth != null)
-				cam.UCamera.targetTexture = cam.renderTexture;
+		public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData) {
+			Middlewares.VMCAvatar.Send(cam);
+			if(!Plugin.ShaderMat_LuminanceKey)
+				return;
+
+			// Run after URP's final blit so it can't overwrite the keyed alpha.
+			var resources = frameData.Get<UniversalResourceData>();
+			using var builder = graph.AddUnsafePass<PassData>("Camera2 post-processing", out var pass);
+			pass.color = cam.renderTexture;
+			pass.settings = cam.settings.PostProcessing;
+			pass.outline = cam.isCurrentlySelectedInSettings;
+			builder.UseTexture(resources.activeColorTexture, AccessFlags.ReadWrite);
+
+			// After the final blit activeDepthTexture points at the output, not the scene.
+			pass.scene = requiresIntermediateTexture ? resources.cameraDepth : TextureHandle.nullHandle;
+			pass.rendered = showDepth || pass.settings.activeDepth == DepthSource.Rendered
+				? resources.cameraDepthTexture : TextureHandle.nullHandle;
+			if(pass.scene.IsValid())
+				builder.UseTexture(pass.scene);
+			if(pass.rendered.IsValid())
+				builder.UseTexture(pass.rendered);
+
+			var desc = cam.renderTexture.descriptor;
+			desc.depthBufferBits = 0;
+			desc.msaaSamples = 1;
+			pass.temp = builder.CreateTransientTexture(new TextureDesc(desc) { name = "Camera2 keyed color" });
+			builder.SetRenderFunc(RenderPass);
 		}
 
-		public void Init(Cam2 cam) => this.cam = cam;
-
-		void OnRenderImage(RenderTexture source, RenderTexture dest) {
+		static void Render(PassData pass, UnsafeGraphContext context) {
 			var key = Plugin.ShaderMat_LuminanceKey;
 #if DEBUG
-			if(showDepth) {
-				BindDepth(Plugin.DepthComparison);
-				Graphics.Blit(source, dest, Plugin.DepthComparison);
-			} else
+			if(showDepth)
+				key = Plugin.DepthComparison;
+			else
 #endif
-			if(enabled && key) {
-				var settings = cam.settings.PostProcessing;
-				key.SetFloat(Threshold, settings.transparencyThreshold);
-				key.SetFloat(DepthOnly, settings.transparencyMode == TransparencyMode.Depth ? 1 : 0);
-				key.SetFloat(DepthInput, settings.transparencyMode == TransparencyMode.Off ? 0 : cam.sceneDepth != null ? 2 : 1);
-				if(cam.sceneDepth != null)
-					BindDepth(key);
-
-				if(cam.isCurrentlySelectedInSettings) {
-					var temp = RenderTexture.GetTemporary(source.descriptor);
-					Graphics.Blit(source, temp, key);
-					Graphics.Blit(temp, dest, Plugin.ShaderMat_Outline);
-					RenderTexture.ReleaseTemporary(temp);
-				} else {
-					Graphics.Blit(source, dest, key);
-				}
-			} else {
-				Graphics.Blit(source, dest);
+			{
+				key.SetFloat(Threshold, pass.settings.transparencyThreshold);
+				key.SetFloat(DepthOnly, pass.settings.transparencyMode == TransparencyMode.Depth ? 1 : 0);
+				key.SetFloat(DepthInput, pass.scene.IsValid() ? 2 : pass.rendered.IsValid() ? 1 : 0);
 			}
 
-			Middlewares.VMCAvatar.Send(cam);
+			if(pass.scene.IsValid()) {
+				RenderTexture depth = pass.scene;
+				if(depth.bindTextureMS)
+					key.EnableKeyword("CAM2_DEPTH_MS");
+				else
+					key.DisableKeyword("CAM2_DEPTH_MS");
+				key.SetTexture(SceneDepth, depth, RenderTextureSubElement.Depth);
+			}
+			if(pass.rendered.IsValid())
+				key.SetTexture("_CameraDepthTexture", (Texture)pass.rendered);
+
+			// The bundled shaders expect the legacy _MainTex blit convention.
+			var cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
+			cmd.Blit(pass.color, pass.temp, key);
+			if(pass.outline && !showDepth)
+				cmd.Blit(pass.temp, pass.color, Plugin.ShaderMat_Outline);
+			else
+				cmd.Blit(pass.temp, pass.color);
 		}
 	}
 }

@@ -6,7 +6,8 @@ namespace Camera2.HarmonyPatches {
 	static class HookSettingsManager {
 		public static bool useDepthTexture { get; private set; }
 		static void Postfix(SettingsManager settingsManager) {
-			useDepthTexture = settingsManager.settings.quality.smokeGraphics;
+			var quality = settingsManager.settings.quality;
+			useDepthTexture = quality.smokeGraphics || quality.screenDisplacementEffects;
 			foreach(var cam in CamManager.cams.Values)
 				cam.UpdateDepthTextureActive();
 		}

@@ -1,40 +1,19 @@
-﻿using Camera2.Utils;
+using Camera2.Utils;
 using HarmonyLib;
-using IPA.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 
 namespace Camera2.HarmonyPatches {
-	[HarmonyPatch]
+	[HarmonyPatch(typeof(LevelScenesTransitionSetupData), nameof(LevelScenesTransitionSetupData.BeforeScenesWillBeActivatedAsync))]
 	static class HookLeveldata {
 		public static bool is360Level = false;
 		public static bool isModdedMap = false;
 
-		[HarmonyTargetMethods]
-		static IEnumerable<MethodBase> TargetMethods() {
-			foreach(var m in AccessTools.GetDeclaredMethods(typeof(StandardLevelScenesTransitionSetupDataSO)))
-				if(m.Name == nameof(StandardLevelScenesTransitionSetupDataSO.Init))
-					yield return m;
-
-			foreach(var m in AccessTools.GetDeclaredMethods(typeof(MissionLevelScenesTransitionSetupDataSO)))
-				if(m.Name == nameof(MissionLevelScenesTransitionSetupDataSO.Init))
-					yield return m;
-
-			yield return AccessTools.FirstMethod(
-				typeof(MultiplayerLevelScenesTransitionSetupDataSO),
-				x => x.Name == "Init"
-			);
-		}
-
-		[HarmonyPostfix]
-		static void Postfix(BeatmapKey beatmapKey) {
+		static void Prefix(LevelScenesTransitionSetupData __instance) {
 #if DEBUG
 			Plugin.Log.Info("Got level data!");
 #endif
-			isModdedMap = ModMapUtil.IsModdedMap(beatmapKey);
-			is360Level = beatmapKey.beatmapCharacteristic.containsRotationEvents;
+			var key = __instance.gameplayCoreSceneSetupData.beatmapKey;
+			isModdedMap = ModMapUtil.IsModdedMap(key);
+			is360Level = key.characteristic.ContainsRotationEvents();
 		}
 
 		internal static void Reset() {

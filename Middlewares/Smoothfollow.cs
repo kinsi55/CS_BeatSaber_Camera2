@@ -102,13 +102,13 @@ namespace Camera2.Middlewares {
 				return true;
 			}
 
-			if(!follower && settings.Smoothfollow.followReplayPosition) {
+			if(follower || settings.Smoothfollow.followReplayPosition) {
 				foreach(var replay in ReplaySources.sources) {
-					if(!replay.isInReplay)
+					if(!replay.isInReplay || (follower && replay.name != "BeatLeaderReplayer"))
 						continue;
 
 					space = PlayerSpace();
-					result = Smooth(new Pose(replay.localHeadPosition, replay.localHeadRotation), replay, space);
+					result = Smooth(new Pose(replay.localHeadPosition, follower ? Quaternion.identity : replay.localHeadRotation), replay, space);
 					return true;
 				}
 			}

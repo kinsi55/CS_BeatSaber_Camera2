@@ -27,7 +27,7 @@ Shader "Camera2/DepthComparison" {
 
 			fixed4 frag(v2f_img i) : SV_Target {
 				float a = shade(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv));
-				float b = shade(nearestSceneDepth(i.pos.xy));
+				float b = shade(nearestSceneDepth(i.uv));
 				if(_Mode == 1) return fixed4(a, a, a, 1);
 				if(_Mode == 2) return fixed4(b, b, b, 1);
 				if(b > a + 0.001) return fixed4(0, 1, 0, 1);

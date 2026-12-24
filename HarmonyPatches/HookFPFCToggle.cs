@@ -1,36 +1,30 @@
 using Camera2.Managers;
 using HarmonyLib;
 using IPA.Loader;
-using IPA.Utilities;
-using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
 namespace Camera2.HarmonyPatches {
 	[HarmonyPatch]
 	static class HookFPFCToggle {
+		internal static readonly System.Type siraController = PluginManager.GetPluginFromId("SiraUtil")?.Assembly.GetType("SiraUtil.Tools.FPFC.CameraController");
 		public static Transform fpfcTransform { get; private set; }
 		public static bool isInFPFC => fpfcTransform != null && fpfcTransform.gameObject.activeInHierarchy;
 
-		[HarmonyTargetMethods]
-		static IEnumerable<MethodBase> TargetMethods() {
-			yield return AccessTools.Method(typeof(FirstPersonFlyingController), "OnEnable");
-			yield return AccessTools.Method(typeof(FirstPersonFlyingController), "OnDisable");
-
-			var sira = PluginManager.GetPluginFromId("SiraUtil")?.Assembly.GetType("SiraUtil.Tools.FPFC.SimpleCameraController");
-			if(sira != null) {
-				yield return AccessTools.Method(sira, "OnEnable");
-				yield return AccessTools.Method(sira, "OnDisable");
-			}
+		[HarmonyPostfix, HarmonyPatch(typeof(FirstPersonFlyingController), nameof(FirstPersonFlyingController.OnEnable))]
+		static void OnEnable(FirstPersonFlyingController __instance, bool __runOriginal) {
+			if(__runOriginal)
+				SetCamera(__instance._camera.transform, true);
 		}
 
-		static void Postfix(MonoBehaviour __instance, MethodBase __originalMethod, bool __runOriginal) {
-			// SiraUtil suppresses the game's FPFC callbacks when it takes control.
-			if(!__runOriginal)
-				return;
+		[HarmonyPostfix, HarmonyPatch(typeof(FirstPersonFlyingController), nameof(FirstPersonFlyingController.OnDisable))]
+		static void OnDisable(FirstPersonFlyingController __instance, bool __runOriginal) {
+			if(__runOriginal)
+				SetCamera(__instance._camera.transform, false);
+		}
 
-			var camera = __instance is FirstPersonFlyingController game ? game.GetField<Camera, FirstPersonFlyingController>("_camera").transform : __instance.transform;
-			if(__originalMethod.Name == "OnEnable")
+		internal static void SetCamera(Transform camera, bool enabled) {
+			if(enabled)
 				fpfcTransform = camera;
 			else if(fpfcTransform == camera)
 				fpfcTransform = null;
@@ -38,6 +32,21 @@ namespace Camera2.HarmonyPatches {
 				return;
 
 			ScenesManager.ActiveSceneChanged();
+		}
+	}
+
+	[HarmonyPatch]
+	static class HookSiraFPFC {
+		static bool Prepare() => HookFPFCToggle.siraController != null;
+
+		static System.Collections.Generic.IEnumerable<MethodBase> TargetMethods() {
+			yield return AccessTools.Method(HookFPFCToggle.siraController, "Activate");
+			yield return AccessTools.Method(HookFPFCToggle.siraController, "Deactivate");
+		}
+
+		static void Postfix(MonoBehaviour __instance, MethodBase __originalMethod, bool __runOriginal) {
+			if(__runOriginal)
+				HookFPFCToggle.SetCamera(__instance.transform, __originalMethod.Name == "Activate");
 		}
 	}
 }

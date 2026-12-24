@@ -9,7 +9,6 @@ using BeatSaberMarkupLanguage.ViewControllers;
 using Camera2.Behaviours;
 using Camera2.Configuration;
 using Camera2.Managers;
-using HarmonyLib;
 using HMUI;
 using System;
 using System.Collections;
@@ -389,7 +388,7 @@ namespace Camera2.UI {
 
 			// Apparently this is the best possible way to programmatically switch the selected tab
 			tabSelector.TextSegmentedControl.SelectCellWithNumber(0);
-			AccessTools.Method(typeof(TabSelector), "TabSelected").Invoke(tabSelector, new object[] { tabSelector.TextSegmentedControl, 0 });
+			tabSelector.TabSelected(tabSelector.TextSegmentedControl, 0);
 		}
 	}
 

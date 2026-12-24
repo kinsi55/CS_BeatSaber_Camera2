@@ -44,7 +44,7 @@ Shader "Unlit/LuminanceKey" {
 				float alpha = _DepthOnly ? 0 : saturate(key * key);
 
 				if(_DepthInput == 2) {
-					alpha = max(alpha, sceneCoverage(i.pos.xy));
+					alpha = max(alpha, sceneCoverage(i.uv));
 				} else {
 					float d = tex2D(_CameraDepthTexture, i.uv).r;
 					float depthAlpha = saturate((1 - Linear01Depth(d)) * 40);

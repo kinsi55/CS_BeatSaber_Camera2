@@ -7,6 +7,8 @@ using Camera2.Utils;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Camera2.Behaviours {
 
@@ -22,11 +24,12 @@ namespace Camera2.Behaviours {
 		internal Camera UCamera { get; private set; } = null;
 		internal CameraSettings settings { get; private set; } = null;
 		internal RenderTexture renderTexture { get; private set; } = null;
-		internal RenderTexture sceneDepth { get; private set; }
 
 		internal PositionableCam worldCam { get; private set; } = null;
 
 		Smoothfollow follow;
+		UniversalAdditionalCameraData cameraData;
+		CamPostProcessor postProcessor;
 		readonly Follow360 follow360 = new Follow360();
 		internal MovementScriptProcessor movementScript { get; private set; }
 
@@ -44,27 +47,16 @@ namespace Camera2.Behaviours {
 			var h = (int)Math.Round(settings.viewRect.height * Screen.height * settings.renderScale);
 
 			UpdateDepthTextureActive();
-			bool separateDepth = CamPostProcessor.showDepth || settings.PostProcessing.activeDepth == DepthSource.Scene;
-			int samples = settings.antiAliasing;
 			CamManager.customScreen.Invalidate();
-			if(renderTexture != null && renderTexture.width == w && renderTexture.height == h &&
-				renderTexture.antiAliasing == samples && (sceneDepth != null) == separateDepth)
+			if(renderTexture != null && renderTexture.width == w && renderTexture.height == h && renderTexture.antiAliasing == settings.antiAliasing)
 				return;
 
-			ReleaseTargets();
+			if(renderTexture != null)
+				Destroy(renderTexture);
 
-			// Match HDR so Unity doesn't redirect scene rendering to a private intermediate.
-			var format = separateDepth && UCamera.allowHDR ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.Default;
-			renderTexture = new RenderTexture(w, h, separateDepth ? 0 : 24, format) {
-				antiAliasing = samples
+			renderTexture = new RenderTexture(w, h, 24) {
+				antiAliasing = settings.antiAliasing
 			};
-
-			if(separateDepth) {
-				sceneDepth = new RenderTexture(w, h, 24, RenderTextureFormat.Depth) {
-					antiAliasing = samples,
-					bindTextureMS = samples > 1
-				};
-			}
 
 			UCamera.aspect = (float)w / h;
 			UCamera.targetTexture = renderTexture;
@@ -79,13 +71,15 @@ namespace Camera2.Behaviours {
 		}
 
 		internal void UpdateDepthTextureActive() {
-			UCamera.depthTextureMode = CamPostProcessor.showDepth || HookSettingsManager.useDepthTexture || settings.PostProcessing.activeDepth == DepthSource.Rendered
-				? DepthTextureMode.Depth : DepthTextureMode.None;
+			bool depth = CamPostProcessor.showDepth || HookSettingsManager.useDepthTexture || settings.PostProcessing.activeDepth == DepthSource.Rendered;
+			UCamera.depthTextureMode = depth ? DepthTextureMode.Depth : DepthTextureMode.None;
+			cameraData.requiresDepthTexture = depth;
+			postProcessor.requiresIntermediateTexture = CamPostProcessor.showDepth || settings.PostProcessing.activeDepth == DepthSource.Scene;
 		}
 
 		static readonly HashSet<string> CameraBehavioursToDestroy = new HashSet<string>() { 
 			"AudioListener", "LIV", "MeshCollider", "TrackedPoseDriver", "DepthTextureController",
-			"FirstPersonFlyingController", "SimpleCameraController"
+			"FirstPersonFlyingController"
 		};
 
 		public void Init(string name, bool loadConfig) {
@@ -102,7 +96,7 @@ namespace Camera2.Behaviours {
 				DestroyImmediate(camClone.transform.GetChild(0).gameObject);
 
 			foreach(var component in camClone.GetComponents<Component>())
-				if(component != null && CameraBehavioursToDestroy.Contains(component.GetType().Name))
+				if(component != null && (component.GetType() == HookFPFCToggle.siraController || CameraBehavioursToDestroy.Contains(component.GetType().Name)))
 					DestroyImmediate(component);
 
 			UCamera = camClone.GetComponent<Camera>();
@@ -110,7 +104,8 @@ namespace Camera2.Behaviours {
 			UCamera.enabled = true;
 			UCamera.tag = "Untagged";
 			UCamera.clearFlags = CameraClearFlags.SolidColor;
-			UCamera.stereoTargetEye = StereoTargetEyeMask.None;
+			cameraData = UCamera.GetUniversalAdditionalCameraData();
+			cameraData.allowXRRendering = false;
 
 			transformchain = new TransformChain(UCamera.transform);
 
@@ -118,11 +113,11 @@ namespace Camera2.Behaviours {
 			worldCam.transform.parent = camClone.transform;
 
 			settings = new CameraSettings(this);
+			postProcessor = new CamPostProcessor(this);
 			settings.Load(loadConfig);
 
 			follow = new Smoothfollow(settings);
 			movementScript = new MovementScriptProcessor(this);
-			camClone.AddComponent<CamPostProcessor>().Init(this);
 		}
 
 		private void LateUpdate() {
@@ -135,12 +130,19 @@ namespace Camera2.Behaviours {
 			transformchain.Calculate(movementScript.fromOrigin);
 		}
 
+		void BeginCameraRendering(ScriptableRenderContext context, Camera camera) {
+			if(camera == UCamera)
+				cameraData.scriptableRenderer.EnqueuePass(postProcessor);
+		}
+
 		private void OnEnable() {
+			RenderPipelineManager.beginCameraRendering += BeginCameraRendering;
 			CamManager.customScreen.Invalidate();
 			UpdateWorldCameraVisibility();
 		}
 
 		private void OnDisable() {
+			RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
 			follow.Reset();
 			follow360.Reset();
 			movementScript.Reset();
@@ -148,12 +150,6 @@ namespace Camera2.Behaviours {
 			CamManager.customScreen.Invalidate();
 		}
 
-		private void OnDestroy() => ReleaseTargets();
-
-		void ReleaseTargets() {
-			Destroy(renderTexture);
-			Destroy(sceneDepth);
-			sceneDepth = null;
-		}
+		private void OnDestroy() => Destroy(renderTexture);
 	}
 }

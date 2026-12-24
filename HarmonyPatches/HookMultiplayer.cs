@@ -1,16 +1,16 @@
 ﻿using Camera2.Managers;
 using HarmonyLib;
+using SessionManager = MultiplayerSessionManager<NetworkMessageType, BeatSaberConnectedPlayerManager, IBeatSaberConnectedPlayer, BeatSaberConnectedPlayer, BeatSaberPlayerIdentityPacketData>;
 
 namespace Camera2.HarmonyPatches {
-	[HarmonyPatch(typeof(MultiplayerSessionManager), "UpdateConnectionState")]
+	[HarmonyPatch(typeof(SessionManager), nameof(SessionManager.UpdateConnectionState))]
 	static class HookMultiplayer {
-		private static MultiplayerSessionManager _instance;
-		public static MultiplayerSessionManager instance => _instance == null ? null : _instance;
-		static void Postfix(MultiplayerSessionManager __instance) {
+		public static BeatSaberMultiplayerSessionManager instance { get; private set; }
+		static void Postfix(BeatSaberMultiplayerSessionManager __instance) {
 #if DEBUG
 			Plugin.Log.Info($"Multiplayer connection state changed. Connected: {__instance.isConnected}");
 #endif
-			_instance = __instance;
+			instance = __instance;
 			ScenesManager.ActiveSceneChanged();
 		}
 	}
