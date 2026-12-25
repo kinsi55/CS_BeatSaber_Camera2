@@ -148,6 +148,8 @@
 					hover-hint='If the Camera has a Movement Script assigned this will make it so it doesnt run just while in Songs but also while in the Menu'
 				/>
 			</modifier-container>
+			<button id='copyFromLivButton' text='Copy camera from LIV' on-click='CopyFromLiv'
+				hover-hint='Start LIV capture first. This copies the LIV camera position, rotation and field of view.'/>
 		</vertical>
 	</tab>
 
