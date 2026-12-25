@@ -57,7 +57,6 @@ namespace Camera2.Utils {
 			audioTimeSyncController = controller;
 			ScoresaberUtil.UpdateIsInReplay();
 
-			TransparentWalls.MakeWallsOpaqueForMainCam();
 			CamManager.UpdateWorldCameraVisibility();
 
 			if(CamManager.cams.Values.Any(x => !x.settings.visibleObjects.Floor)) {

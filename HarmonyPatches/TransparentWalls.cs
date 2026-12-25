@@ -1,35 +1,24 @@
-﻿using Camera2.Utils;
+using Camera2.Utils;
 using HarmonyLib;
 using UnityEngine;
 
 namespace Camera2.HarmonyPatches {
-	[HarmonyPatch(typeof(StretchableObstacle), nameof(StretchableObstacle.SetAllProperties))]
+	[HarmonyPatch]
 	static class TransparentWalls {
-		static void Postfix(Transform ____obstacleCore, ParametricBoxFakeGlowController ____obstacleFakeGlow, MaterialPropertyBlockController[] ____materialPropertyBlockControllers) {
-			if(____obstacleCore != null) {
-				// No-Bloom inner wall texture thingy
-				if(____obstacleFakeGlow != null && ____obstacleFakeGlow.enabled == true) {
-					____obstacleFakeGlow.gameObject.layer = (int)VisibilityLayers.Walls;
+		const int DisplacedWalls = 1 << (int)VisibilityLayers.DisplacedWallTextures;
 
-					// This is PROBABLY not perfect, we'll have to see if this breaks at some point
-					if(____materialPropertyBlockControllers.Length > 1)
-						____materialPropertyBlockControllers[1].gameObject.layer = (int)VisibilityLayers.WallTextures;
-				}
-
-				____obstacleCore.gameObject.layer = (int)VisibilityLayers.WallTextures;
-			}
-
-			//____obstacleFakeGlow.enabled = false;
+		[HarmonyPrefix, HarmonyPatch(typeof(ScreenDisplacementEffectRendererFeature), nameof(ScreenDisplacementEffectRendererFeature.Create))]
+		static void IncludeWallLayer(ScreenDisplacementEffectRendererFeature __instance) {
+			__instance.effectLayerMask |= DisplacedWalls;
 		}
 
-		public static void MakeWallsOpaqueForMainCam() {
-			var a = HookMainCamera.current?.camera;
-			if(a != null) {
-#if DEBUG
-				Plugin.Log.Info("Made walls opaque for main cam!");
-#endif
-				a.cullingMask |= (int)VisibilityMasks.WallTextures;
-			}
+		[HarmonyPostfix, HarmonyPatch(typeof(ObstacleController), nameof(ObstacleController.InitGraphics))]
+		static void SeparateWallLayers(GameObject[] ____layerSwitch) {
+			// Follow the game's material choice without hiding shockwaves on ScreenDisplacement.
+			foreach(var obj in ____layerSwitch)
+				obj.layer = obj.layer == ObstacleController.Layers.screenDisplacement
+					? (int)VisibilityLayers.DisplacedWallTextures
+					: (int)VisibilityLayers.WallTextures;
 		}
 	}
 }

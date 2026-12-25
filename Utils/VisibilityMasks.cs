@@ -12,6 +12,7 @@ namespace Camera2.Utils {
 		Walls = 11,
 		Sabers = 12,
 		CutParticles = 16,
+		DisplacedWallTextures = 18,
 		CustomNotes = 24,
 		WallTextures = 25,
 		PlayerPlattform = 28
@@ -30,7 +31,7 @@ namespace Camera2.Utils {
 		Sabers = 1 << VisibilityLayers.Sabers,
 		CutParticles = 1 << VisibilityLayers.CutParticles,
 		CustomNotes = 1 << VisibilityLayers.CustomNotes,
-		WallTextures = 1 << VisibilityLayers.WallTextures,
+		WallTextures = (1 << VisibilityLayers.WallTextures) | (1 << VisibilityLayers.DisplacedWallTextures),
 		PlayerPlattform = 1 << VisibilityLayers.PlayerPlattform
 	}
 }

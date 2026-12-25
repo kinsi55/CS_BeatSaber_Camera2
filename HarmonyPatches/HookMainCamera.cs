@@ -13,6 +13,7 @@ namespace Camera2.HarmonyPatches {
 
 		static void Postfix(MainCamera __instance) {
 			instance = __instance;
+			__instance.camera.cullingMask |= (int)Utils.VisibilityMasks.WallTextures;
 		}
 	}
 }
