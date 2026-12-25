@@ -99,6 +99,7 @@ namespace Camera2.UI {
 		[UIComponent("followReplayToggle")] ToggleSetting followReplayToggle = null;
 		[UIComponent("spectatorToggle")] ToggleSetting spectatorToggle = null;
 		[UIComponent("movementScriptToggle")] ToggleSetting movementScriptToggle = null;
+		[UIComponent("copyFromLivButton")] NoTransitionsButton copyFromLivButton = null;
 		[UIComponent("previewSizeSlider")] SliderSetting previewSizeSlider = null;
 		[UIComponent("modmapExt_moveWithMapCheckbox")] ToggleSetting modmapExt_moveWithMapSlider = null;
 		[UIComponent("worldcamVisibilityInput")] LayoutElement worldcamVisibilityObj = null;
@@ -287,6 +288,24 @@ namespace Camera2.UI {
 		}
 		#endregion
 
+		[UIAction("CopyFromLiv")]
+		void CopyFromLiv() {
+			var source = LivStaticWrapper.isActive ? LivStaticWrapper.GetExternalCamera() : null;
+			if(!source) {
+				Plugin.Log.Warn("Start LIV capture before copying its camera.");
+				return;
+			}
+
+			var t = source.transform;
+			var offset = cam.transformchain.ToOffset(new UnityEngine.Pose(t.position, t.rotation));
+			cam.settings.targetPos = offset.position;
+			cam.settings.targetRot = offset.rotation.eulerAngles;
+			cam.settings.FOV = source.fieldOfView;
+			cam.settings.ApplyPositionAndRotation();
+			cam.settings.Save();
+			NotifyPropertyChanged(nameof(FOV));
+		}
+
 		[UIAction("SetRenderDistanceNear")] void SetRenderDistanceNear() => cam.settings.farZ = 6f;
 		[UIAction("SetRenderDistanceShort")] void SetRenderDistanceShort() => cam.settings.farZ = 10f;
 		[UIAction("SetRenderDistanceUnlimited")] void SetRenderDistanceUnlimited() => cam.settings.farZ = 5000f;
@@ -381,6 +400,7 @@ namespace Camera2.UI {
 			followReplayToggle.gameObject.SetActive(type != CameraType.Follower);
 			spectatorToggle.gameObject.SetActive(type != CameraType.Follower);
 			movementScriptToggle.gameObject.SetActive(cam.settings.supportsMovementScript);
+			copyFromLivButton.gameObject.SetActive(type == CameraType.Positionable);
 			previewSizeSlider.gameObject.SetActive(cam.settings.canPosition);
 			modmapExt_moveWithMapSlider.gameObject.SetActive(type == CameraType.Positionable);
 			worldcamVisibilityObj.gameObject.SetActive(cam.settings.canPosition);
