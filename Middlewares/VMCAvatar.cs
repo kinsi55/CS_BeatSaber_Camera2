@@ -58,7 +58,7 @@ namespace Camera2.Middlewares {
 				return;
 
 			try {
-				sender ??= new OscClient(vmc.address);
+				sender ??= new OscClient(vmc.address, cam);
 				sender.SendCamPos(pose, fov);
 			} catch { } finally {
 				prevFov = fov;
