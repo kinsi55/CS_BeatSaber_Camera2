@@ -21,6 +21,14 @@ namespace Camera2.Managers {
 		public static readonly HashSet<string> menuSceneNames = new HashSet<string>() { "MainMenu", "MenuViewCore", "MenuCore", "MenuViewControllers" };
 		public static readonly HashSet<string> disabledSceneNames = new HashSet<string>() { "PCInit", "BeatmapEditor3D", "BeatmapLevelEditorWorldUi" };
 
+		public static void LoadSettings() {
+			if(!settings.Load())
+				return;
+
+			UI.SpaghettiUI.scenesSwitchUI.Update();
+			LoadGameScene(forceReload: true);
+		}
+
 		public static void ActiveSceneChanged(string sceneName = null) {
 			if(SceneUtil.currentScene == null)
 				return;

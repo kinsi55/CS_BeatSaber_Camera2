@@ -1,5 +1,4 @@
-﻿using Camera2.Managers;
-using Camera2.Utils;
+﻿using Camera2.Utils;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -32,7 +31,7 @@ namespace Camera2.Configuration {
 		public bool autoswitchFromCustom = false;
 		private bool wasLoaded = false;
 
-		public void Load() {
+		public bool Load() {
 			if(File.Exists(ConfigUtil.ScenesCfg)) {
 				try {
 					JsonConvert.PopulateObject(File.ReadAllText(ConfigUtil.ScenesCfg), this, JsonHelpers.leanDeserializeSettings);
@@ -47,7 +46,7 @@ namespace Camera2.Configuration {
 						File.Move(ConfigUtil.ScenesCfg, $"{ConfigUtil.ScenesCfg}.corrupted");
 					} else {
 						System.Threading.Tasks.Task.Run(() => WinAPI.MessageBox(IntPtr.Zero, "It seems like the Formatting of your Scenes.json is invalid! It was not loaded.\n\nIf you cant figure out how to fix the formatting you can simply delete it which will recreate it on next load", "Camera2", 0x30));
-						return;
+						return false;
 					}
 				}
 			}
@@ -61,11 +60,7 @@ namespace Camera2.Configuration {
 #if !DEV
 			Save();
 #endif
-
-			// AAaaaa I hate this being here. This needs to go to some better place IMO
-			UI.SpaghettiUI.scenesSwitchUI.Update();
-
-			ScenesManager.LoadGameScene(forceReload: true);
+			return true;
 		}
 
 		public void Save() {
