@@ -143,8 +143,7 @@
 					hover-hint='If the Camera has a Movement Script assigned this will make it so it doesnt run just while in Songs but also while in the Menu'
 				/>
 			</modifier-container>
-			<button active='~positionable' text='Copy camera from LIV' on-click='CopyFromLiv'
-				hover-hint='Start LIV capture first. This copies the LIV camera position, rotation and field of view.'/>
+			<button active='~positionable' text='Align with IRL Camera' on-click='PrepareAlignment' click-event='showAlignment'/>
 		</vertical>
 	</tab>
 
@@ -156,4 +155,35 @@
 			<slider-setting text='Height' min='0.04' max='1' increment='0.02' value='viewRect_height' bind-value='true' apply-on-change='true'/>
 		</vertical>
 	</tab>
+	<modal id='alignment' clickerino-offerino-closerino='true' show-event='showAlignment' hide-event='hideAlignment' move-to-center='true' size-delta-x='72' size-delta-y='42'>
+		<vertical preferred-width='72' vertical-fit='PreferredSize' pad-left='2' pad-right='2' spacing='2'>
+			<horizontal pad-bottom='2' pad-top='1'>
+				<horizontal bg='panel-top-gradient'>
+					<text text='Camera2 - Align with IRL Camera' align='Center' font-size='4'/>
+				</horizontal>
+			</horizontal>
+			<vertical spacing='1.5' pad-bottom='2' preferred-width='60'>
+				<primary-button id='importLiv' text='Import from LIV' on-click='CopyFromLiv' click-event='hideAlignment' horizontal-fit='Unconstrained'
+					hover-hint='Start LIV capture to import its camera position, rotation and field of view.'/>
+				<primary-button text='Calibrate from Scratch' on-click='StartCalibration' click-event='showCalibration' horizontal-fit='Unconstrained'/>
+			</vertical>
+			<button text='Cancel' click-event='hideAlignment'/>
+		</vertical>
+	</modal>
+	<modal show-event='showCalibration' hide-event='hideCalibration' move-to-center='true' size-delta-x='90' size-delta-y='58'>
+		<vertical preferred-width='90' preferred-height='58' vertical-fit='PreferredSize' child-expand-height='false' pad='2' spacing='2'>
+			<horizontal flexible-height='0' vertical-fit='Unconstrained' pad-bottom='2'>
+				<horizontal bg='panel-top-gradient'>
+					<text text='Camera2 - Camera calibration' align='Center' font-size='4'/>
+				</horizontal>
+			</horizontal>
+			<vertical flexible-height='1' horizontal-fit='Unconstrained' vertical-fit='Unconstrained' child-expand-height='true'>
+				<text id='calibrationText' font-size='3.7' word-wrapping='true' align='Center'/>
+			</vertical>
+			<horizontal flexible-height='0' vertical-fit='Unconstrained' spacing='5'>
+				<button text='Cancel' on-click='CancelCalibration' click-event='hideCalibration'/>
+				<primary-button id='applyCalibration' text='Apply' on-click='ApplyCalibration' click-event='hideCalibration'/>
+			</horizontal>
+		</vertical>
+	</modal>
 </vertical>

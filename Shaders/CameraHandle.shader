@@ -1,9 +1,13 @@
 Shader "Camera2/Handle" {
 	Properties {
 		_Color ("Tint", Color) = (1,1,1,1)
+		_ZTest ("Depth test", Float) = 4
+		_ZWrite ("Depth write", Float) = 1
 	}
 	SubShader {
 		Pass {
+			ZTest [_ZTest]
+			ZWrite [_ZWrite]
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
