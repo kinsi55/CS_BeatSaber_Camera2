@@ -27,7 +27,7 @@ namespace Camera2.Managers {
 
 			LoadCameras();
 
-			ScenesManager.settings.Load();
+			ScenesManager.LoadSettings();
 
 			new GameObject("Cam2_Positioner", typeof(CamPositioner));
 		}
@@ -62,7 +62,7 @@ namespace Camera2.Managers {
 
 		public static void Reload() {
 			LoadCameras(true);
-			ScenesManager.settings.Load();
+			ScenesManager.LoadSettings();
 		}
 
 		public static void UpdateWorldCameraVisibility() {

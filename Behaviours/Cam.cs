@@ -19,11 +19,12 @@ namespace Camera2.Behaviours {
 		internal new string name { get; set; }
 		internal string configPath { get => ConfigUtil.GetCameraPath(name); }
 
-		internal bool isCurrentlySelectedInSettings => Coordinator.instance && Coordinator.instance.settingsView.isActiveAndEnabled && SettingsView.cam == this;
+		internal bool isCurrentlySelectedInSettings => CameraUI.selectedCamera == this && CameraUI.settingsView && CameraUI.settingsView.isActiveAndEnabled;
 
 		internal Camera UCamera { get; private set; } = null;
 		internal CameraSettings settings { get; private set; } = null;
 		internal RenderTexture renderTexture { get; private set; } = null;
+		internal CompositeBackground composite;
 
 		internal PositionableCam worldCam { get; private set; } = null;
 
@@ -66,7 +67,7 @@ namespace Camera2.Behaviours {
 		internal void UpdateWorldCameraVisibility() {
 			var visibility = settings.worldCamVisibility;
 			worldCam.gameObject.SetActive(settings.canPosition && (
-				SettingsView.cam == this || visibility == WorldCamVisibility.Visible ||
+				CameraUI.selectedCamera == this || visibility == WorldCamVisibility.Visible ||
 				visibility == WorldCamVisibility.HiddenWhilePlaying && !SceneUtil.isSongPlaying));
 		}
 
@@ -131,8 +132,13 @@ namespace Camera2.Behaviours {
 		}
 
 		void BeginCameraRendering(ScriptableRenderContext context, Camera camera) {
-			if(camera == UCamera)
-				cameraData.scriptableRenderer.EnqueuePass(postProcessor);
+			if(camera != UCamera)
+				return;
+
+			var renderer = cameraData.scriptableRenderer;
+			if(composite != null)
+				renderer.EnqueuePass(composite);
+			renderer.EnqueuePass(postProcessor);
 		}
 
 		private void OnEnable() {
@@ -143,6 +149,7 @@ namespace Camera2.Behaviours {
 
 		private void OnDisable() {
 			RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
+			composite = null;
 			follow.Reset();
 			follow360.Reset();
 			movementScript.Reset();

@@ -3,12 +3,22 @@ using System;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Camera2.Behaviours;
 
 namespace Camera2.VMC {
 	class OscClient : IDisposable {
 		Socket _socket;
 
-		public OscClient(IPEndPoint destination) {
+		byte[] buf;
+
+		public OscClient(IPEndPoint destination, Cam2 camera) {
+			buf = Encoding.ASCII.GetBytes(
+				"/VMC/Ext/Cam\0\0\0\0" +
+				",sffffffff\0\0" +
+				$"{camera.name}" + new string('\0', 4 - camera.name.Length % 4) +
+				"XPOSYPOSZPOSXROTYROTZROTWROT_FOV"
+			);
+
 			_socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
 
 			if(destination.Address.ToString() == "255.255.255.255")
@@ -22,16 +32,6 @@ namespace Camera2.VMC {
 			GC.SuppressFinalize(this);
 		}
 
-		/* Hardcoded for performance and simplicity because I probably will never need to send
-         * any other commands / differently formatted ones
-         */
-		static readonly byte[] buf = Encoding.ASCII.GetBytes(
-			"/VMC/Ext/Cam\0\0\0\0" +
-			",sffffffff\0\0" +
-			"Camera\0\0" +
-			"XPOSYPOSZPOSXROTYROTZROTWROT_FOV"
-		);
-
 		public unsafe void SendCamPos(Pose pose, float fov) {
 			fixed(byte* prt = buf) {
 				uint rev(float x) {
@@ -40,7 +40,7 @@ namespace Camera2.VMC {
 					return (uint)(*(value++) << 24) | (uint)(*(value++) << 16) | (uint)(*(value++) << 8) | *value;
 				}
 
-				var p = (uint*)(prt + buf.Length - (4 * 8));
+				var p = (uint*)(prt + buf.Length - (sizeof(uint) * 8));
 
 				p[0] = rev(pose.position.x);
 				p[1] = rev(pose.position.y);

@@ -8,7 +8,7 @@ using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
 namespace Camera2.Behaviours {
-	enum TransparencyMode { Off, DepthAndColor, Depth }
+	enum TransparencyMode { Off, DepthAndColor, Depth, Composite }
 	enum DepthSource { Rendered, Scene }
 
 	class Settings_PostProcessing : CameraSubSettings {
@@ -18,7 +18,8 @@ namespace Camera2.Behaviours {
 		public DepthSource transparencyDepthSource = DepthSource.Scene;
 		public float transparencyThreshold;
 
-		internal DepthSource? activeDepth => transparencyMode == TransparencyMode.Off ? (DepthSource?)null : transparencyDepthSource;
+		internal bool usesDepth => transparencyMode == TransparencyMode.DepthAndColor || transparencyMode == TransparencyMode.Depth;
+		internal DepthSource? activeDepth => usesDepth ? transparencyDepthSource : (DepthSource?)null;
 	}
 
 	class CamPostProcessor : ScriptableRenderPass {

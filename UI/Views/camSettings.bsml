@@ -9,13 +9,13 @@
 			<slider-setting text='Render Scale' min='0.2' max='3' increment='0.1' value='renderScale' bind-value='true' apply-on-change='true'/>
 			<list-setting text='Anti Aliasing' value='antiAliasing' choices='antiAliasingLevels' bind-value='true' apply-on-change='true'/>
 			
-			<dropdown-list-setting id='worldcamVisibilityInput' text='Ingame Cam Visibility' value='worldCamVisibility' choices='worldCamVisibilities' bind-value='true' apply-on-change='true'/>
-			<slider-setting id='previewSizeSlider' text='Ingame preview size' min='0.3' max='3' increment='0.1' value='previewSize' bind-value='true' apply-on-change='true'/>
-			<slider-setting id='zOffsetSlider' text='Z Offset' min='-2' max='0.5' increment='0.1' value='zOffset' bind-value='true' apply-on-change='true'/>
-			<slider-setting id='xRotationSlider' text='X Rotation Offset (Pitch)' min='-45' max='45' increment='0.5' value='xRotation' bind-value='true' apply-on-change='true'
+			<dropdown-list-setting active='~canPosition' text='Ingame Cam Visibility' value='worldCamVisibility' choices='worldCamVisibilities' bind-value='true' apply-on-change='true'/>
+			<slider-setting active='~canPosition' text='Ingame preview size' min='0.3' max='3' increment='0.1' value='previewSize' bind-value='true' apply-on-change='true'/>
+			<slider-setting active='~firstPerson' text='Z Offset' min='-2' max='0.5' increment='0.1' value='zOffset' bind-value='true' apply-on-change='true'/>
+			<slider-setting active='~smooth' text='X Rotation Offset (Pitch)' min='-45' max='45' increment='0.5' value='xRotation' bind-value='true' apply-on-change='true'
 				hover-hint='Tilt the view up or down relative to the camera’s aim'
 			/>
-			<checkbox id='pivotingOffsetToggle' text='Pivoting Firstperson Offset' value='misc_pivotingOffset' bind-value='true' apply-on-change='true'
+			<checkbox active='~firstPerson' text='Pivoting Firstperson Offset' value='misc_pivotingOffset' bind-value='true' apply-on-change='true'
 				hover-hint='Turning this off changes the offset to be absolute (Like it works in Camera Plus) instead of pivoting around the head position. Both have their advantages and disadvantages'
 			/>
 			<checkbox text='Lock Desktop screen position / size' value='viewRect_isLocked' bind-value='true' apply-on-change='true'
@@ -56,7 +56,7 @@
 				<checkbox text='Force Upright' value='smoothFollow_forceUpright' bind-value='true' apply-on-change='true' 
 						  hover-hint='Ignores / prevents sideways rotation of the camera'
 				/>
-				<checkbox id='followReplayToggle' text='Follow Replay Position' value='smoothFollow_followReplayPosition' bind-value='true' apply-on-change='true'
+				<checkbox active='~notFollower' text='Follow Replay Position' value='smoothFollow_followReplayPosition' bind-value='true' apply-on-change='true'
 						  hover-hint='When watching a replay follow the Replay head position instead of the current HMD one'
 				/>
 				<slider-setting text='Position Smoothing *' min='0.1' max='50' increment='0.1' value='smoothFollow_position' bind-value='true' apply-on-change='true'/>
@@ -68,7 +68,7 @@
 	
 	<tab tags='tabs' tab-name='Modmaps'>
 		<modifier-container child-expand-width='true' horizontal-fit='PreferredSize'>
-			<checkbox id='modmapExt_moveWithMapCheckbox' text='Follow Map movement' value='modmapExt_moveWithMap' bind-value='true' apply-on-change='true'
+			<checkbox active='~positionable' text='Follow Map movement' value='modmapExt_moveWithMap' bind-value='true' apply-on-change='true'
 					  hover-hint='Make the Camera follow the Map movement / rotation'
 			/>
 			<checkbox text='Auto-Visible Walls' value='modmapExt_autoOpaqueWalls' bind-value='true' apply-on-change='true'
@@ -112,19 +112,24 @@
 	<tab tags='tabs' tab-name='Effects'>
 		<vertical horizontal-fit='PreferredSize' vertical-fit='PreferredSize'>
 			<modifier-container child-expand-width='true' horizontal-fit='PreferredSize' pad-bottom='5'>
-				<dropdown-list-setting text='Transparency Mode' value='postprocessing_transparencyMode' choices='transparencyModes' bind-value='true' apply-on-change='true'
+				<dropdown-list-setting text='Transparency Mode¹' value='postprocessing_transparencyMode' choices='transparencyModes' formatter='formatTransparencyMode' bind-value='true' apply-on-change='true'
 					hover-hint='Depth uses only geometry. Depth + Color also keeps bright pixels without depth.'
 				/>
-				<dropdown-list-setting text='Transparency Depth Source¹' value='postprocessing_transparencyDepthSource' interactable='~transparencyEnabled' choices='depthSources' bind-value='true' apply-on-change='true'
+				<dropdown-list-setting text='Transparency Depth Source²' value='postprocessing_transparencyDepthSource' interactable='~usesDepth' choices='depthSources' bind-value='true' apply-on-change='true'
 					hover-hint='Rendered uses the camera depth texture. Scene uses the depth buffer after transparent objects have rendered.'
 				/>
-				<slider-setting text='Transparency Color Threshold' min='0' max='79.5' increment='0.5' value='postprocessing_transparencyThreshold' bind-value='true' apply-on-change='true'
+				<slider-setting active='~usesColorThreshold' text='Transparency Color Threshold' min='0' max='79.5' increment='0.5' value='postprocessing_transparencyThreshold' bind-value='true' apply-on-change='true'
 					hover-hint='Higher values remove more color in Depth + Color mode.'
 				/>
 			</modifier-container>
 			<horizontal preferred-width="90">
 				<text color="#CCC" font-size="4" align="Center" word-wrapping="true"
-					text='[1] "Scene" is faster than Rendered, Rendered might give the more desirable result (Compare yourself and decide)'
+					text='[1] Composite gives the cleanest result because it retains true transparency to the cameras behind it but might not be applicable in some cases'
+				/>
+			</horizontal>
+			<horizontal preferred-width="90">
+				<text color="#CCC" font-size="4" align="Center" word-wrapping="true"
+					text='[2] "Scene" is faster than Rendered, Rendered might give the more desirable result (Compare yourself and decide)'
 				/>
 			</horizontal>
 		</vertical>
@@ -132,24 +137,18 @@
 
 	<tab tags='tabs' tab-name='Misc'>
 		<vertical horizontal-fit='PreferredSize' vertical-fit='PreferredSize' spacing='5'>
-			<horizontal preferred-width="90">
-				<text color="#CCC" font-size="3.6" align="Center" word-wrapping="true"
-					text="ⓘ These are settings which normally would only be configurable via the config because I dont want them to clutter the UI, but now they live here"
-				/>
-			</horizontal>
 			<modifier-container child-expand-width='true' horizontal-fit='PreferredSize'>
 				<checkbox text='Use Orthographic projection' value='misc_orthographic' bind-value='true' apply-on-change='true'
 					hover-hint='Makes the Camera use an orthographic projection instead of perspective. The FOV is still used to configure the "FOV" (orthographic size)'
 				/>
-				<checkbox id='spectatorToggle' text='Attach to Spectating Plattform (MP)' value='multiplayer_followSpectatorPlattform' bind-value='true' apply-on-change='true'
+				<checkbox active='~notFollower' text='Attach to Spectating Plattform (MP)' value='multiplayer_followSpectatorPlattform' bind-value='true' apply-on-change='true'
 					hover-hint="When spectating, should this Camera attach / follow the Plattform you're on or not"
 				/>
-				<checkbox id='movementScriptToggle' text='Enable Movementscript in Menu' value='misc_MovementScript_enableInMenu' bind-value='true' apply-on-change='true'
+				<checkbox active='~supportsMovementScript' text='Enable Movementscript in Menu' value='misc_MovementScript_enableInMenu' bind-value='true' apply-on-change='true'
 					hover-hint='If the Camera has a Movement Script assigned this will make it so it doesnt run just while in Songs but also while in the Menu'
 				/>
 			</modifier-container>
-			<button id='copyFromLivButton' text='Copy camera from LIV' on-click='CopyFromLiv'
-				hover-hint='Start LIV capture first. This copies the LIV camera position, rotation and field of view.'/>
+			<button active='~positionable' text='Align with IRL Camera' on-click='PrepareAlignment' click-event='showAlignment'/>
 		</vertical>
 	</tab>
 
@@ -161,4 +160,35 @@
 			<slider-setting text='Height' min='0.04' max='1' increment='0.02' value='viewRect_height' bind-value='true' apply-on-change='true'/>
 		</vertical>
 	</tab>
+	<modal id='alignment' clickerino-offerino-closerino='true' show-event='showAlignment' hide-event='hideAlignment' move-to-center='true' size-delta-x='72' size-delta-y='42'>
+		<vertical preferred-width='72' vertical-fit='PreferredSize' pad-left='2' pad-right='2' spacing='2'>
+			<horizontal pad-bottom='2' pad-top='1'>
+				<horizontal bg='panel-top-gradient'>
+					<text text='Camera2 - Align with IRL Camera' align='Center' font-size='4'/>
+				</horizontal>
+			</horizontal>
+			<vertical spacing='1.5' pad-bottom='2' preferred-width='60'>
+				<primary-button id='importLiv' text='Import from LIV' on-click='CopyFromLiv' click-event='hideAlignment' horizontal-fit='Unconstrained'
+					hover-hint='Start LIV capture to import its camera position, rotation and field of view.'/>
+				<primary-button text='Calibrate from Scratch' on-click='StartCalibration' click-event='showCalibration' horizontal-fit='Unconstrained'/>
+			</vertical>
+			<button text='Cancel' click-event='hideAlignment'/>
+		</vertical>
+	</modal>
+	<modal show-event='showCalibration' hide-event='hideCalibration' move-to-center='true' size-delta-x='90' size-delta-y='58'>
+		<vertical preferred-width='90' preferred-height='58' vertical-fit='PreferredSize' child-expand-height='false' pad='2' spacing='2'>
+			<horizontal flexible-height='0' vertical-fit='Unconstrained' pad-bottom='2'>
+				<horizontal bg='panel-top-gradient'>
+					<text text='Camera2 - Camera calibration' align='Center' font-size='4'/>
+				</horizontal>
+			</horizontal>
+			<vertical flexible-height='1' horizontal-fit='Unconstrained' vertical-fit='Unconstrained' child-expand-height='true'>
+				<text id='calibrationText' font-size='3.7' word-wrapping='true' align='Center'/>
+			</vertical>
+			<horizontal flexible-height='0' vertical-fit='Unconstrained' spacing='5'>
+				<button text='Cancel' on-click='CancelCalibration' click-event='hideCalibration'/>
+				<primary-button id='applyCalibration' text='Apply' on-click='ApplyCalibration' click-event='hideCalibration'/>
+			</horizontal>
+		</vertical>
+	</modal>
 </vertical>

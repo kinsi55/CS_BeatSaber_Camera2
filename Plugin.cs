@@ -1,5 +1,4 @@
-﻿using BeatSaberMarkupLanguage.Util;
-using Camera2.Managers;
+﻿using Camera2.Managers;
 using Camera2.Utils;
 using HarmonyLib;
 using IPA;
@@ -18,6 +17,7 @@ namespace Camera2 {
 		internal static Harmony harmony { get; private set; }
 
 		internal static Material ShaderMat_LuminanceKey;
+		internal static Material CompositeMaterial;
 #if DEBUG
 		internal static Material DepthComparison;
 #endif
@@ -26,6 +26,8 @@ namespace Camera2 {
 		internal static Texture2D Checkerboard;
 		internal static Mesh CameraMesh;
 		internal static Material CameraMaterial, CameraHoverMaterial;
+		internal static Mesh CalibrationMarkerMesh;
+		internal static Material CalibrationMarkerMaterial;
 
 		[Init]
 		/// <summary>
@@ -52,7 +54,12 @@ namespace Camera2 {
 			CameraMesh = bundle.LoadAsset<Mesh>("camera.asset");
 			CameraMaterial = new Material(bundle.LoadAsset<Shader>("camerahandle.shader"));
 			CameraHoverMaterial = new Material(CameraMaterial) { color = Color.cyan };
+			CalibrationMarkerMesh = bundle.LoadAsset<Mesh>("calibrationmarker.asset");
+			CalibrationMarkerMaterial = new Material(CameraMaterial) { renderQueue = (int)UnityEngine.Rendering.RenderQueue.Overlay };
+			CalibrationMarkerMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+			CalibrationMarkerMaterial.SetInt("_ZWrite", 0);
 			ShaderMat_LuminanceKey = new Material(bundle.LoadAsset<Shader>("luminancekey.shader"));
+			CompositeMaterial = new Material(bundle.LoadAsset<Shader>("composite.shader"));
 			ShaderMat_Outline = new Material(bundle.LoadAsset<Shader>("texouline.shader"));
 			Shader_VolumetricBlit = bundle.LoadAsset<Shader>("volumetricblit.shader");
 #if DEBUG
@@ -82,9 +89,7 @@ namespace Camera2 {
 					SDK.ReplaySources.Register(new ScoresaberUtil.SSReplaySource());
 			});
 
-			MainMenuAwaiter.MainMenuInitializing += delegate {
-				UI.SpaghettiUI.Init();
-			};
+			UI.CameraUI.Init();
 		}
 
 		[OnExit]

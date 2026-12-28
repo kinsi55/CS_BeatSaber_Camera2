@@ -21,6 +21,14 @@ namespace Camera2.Managers {
 		public static readonly HashSet<string> menuSceneNames = new HashSet<string>() { "MainMenu", "MenuViewCore", "MenuCore", "MenuViewControllers" };
 		public static readonly HashSet<string> disabledSceneNames = new HashSet<string>() { "PCInit", "BeatmapEditor3D", "BeatmapLevelEditorWorldUi" };
 
+		public static void LoadSettings() {
+			if(!settings.Load())
+				return;
+
+			UI.CameraUI.updateScenes?.Invoke();
+			LoadGameScene(forceReload: true);
+		}
+
 		public static void ActiveSceneChanged(string sceneName = null) {
 			if(SceneUtil.currentScene == null)
 				return;
@@ -108,7 +116,7 @@ namespace Camera2.Managers {
 
 			SwitchToCamlist(cameras);
 			isOnCustomScene = false;
-			UI.SpaghettiUI.scenesSwitchUI.Update(0, false);
+			UI.CameraUI.updateScenes?.Invoke(0, false);
 		}
 
 		public static void SwitchToCustomScene(string name) {
@@ -127,7 +135,7 @@ namespace Camera2.Managers {
 		// Vivify's Harmony patch binds to the parameter name.
 		static void SwitchToCamlist(List<string> cams) {
 			foreach(var cam in CamManager.cams.Values)
-				cam.gameObject.SetActive(cams?.Count == 0 || cams?.Contains(cam.name) == true || UI.SettingsView.cam == cam);
+				cam.gameObject.SetActive(cams?.Count == 0 || cams?.Contains(cam.name) == true || UI.CameraUI.selectedCamera == cam);
 		}
 
 		private static SceneTypes FindSceneToUse(IEnumerable<SceneTypes> types) {

@@ -74,11 +74,40 @@ namespace Camera2.Behaviours {
 				}
 
 				var cam = views[i];
-				var rect = cam == dragging ? preview : cam.settings.viewRect.ToRect();
+				var rect = ViewRect(cam);
 				image.texture = cam.renderTexture;
 				image.rectTransform.anchorMin = rect.min;
 				image.rectTransform.anchorMax = rect.max;
+
+				// Keep render order identical to the canvas, including layer ties and selection.
+				cam.UCamera.depth = i + 1;
+				if(cam.settings.PostProcessing.transparencyMode == TransparencyMode.Composite)
+					DrawBackground(i, rect);
+				else
+					cam.composite = null;
 			}
+		}
+
+		Rect ViewRect(Cam2 cam) => cam == dragging ? preview : cam.settings.viewRect.ToRect();
+
+		void DrawBackground(int index, Rect rect) {
+			var cam = views[index];
+			var composite = cam.composite ??= new CompositeBackground();
+			composite.Begin(rect);
+
+			// A fully covering opaque view already includes everything we need below it.
+			int first = index - 1;
+			for(; first >= 0; first--) {
+				var lower = views[first];
+				var area = ViewRect(lower);
+				if(!lower.settings.PostProcessing.usesDepth &&
+					area.xMin <= rect.xMin && area.yMin <= rect.yMin && area.xMax >= rect.xMax && area.yMax >= rect.yMax)
+					break;
+			}
+			if(first < 0 && background.enabled)
+				composite.Draw(background, new Rect(0, 0, 1, 1));
+			for(int i = Mathf.Max(0, first); i < index; i++)
+				composite.Draw(images[i], ViewRect(views[i]));
 		}
 
 		static int Layer(Cam2 cam) => cam.isCurrentlySelectedInSettings ? int.MaxValue : cam.settings.layer;
@@ -131,7 +160,7 @@ namespace Camera2.Behaviours {
 
 			for(int i = views.Count - 1; i >= 0; i--) {
 				var cam = views[i];
-				if(!cam || !cam.isActiveAndEnabled || (cam.settings.isScreenLocked && UI.SettingsView.cam != cam))
+				if(!cam || !cam.isActiveAndEnabled || (cam.settings.isScreenLocked && UI.CameraUI.selectedCamera != cam))
 					continue;
 
 				var rect = cam.settings.viewRect.ToRect();
@@ -198,6 +227,7 @@ namespace Camera2.Behaviours {
 #if DEV
 			if(Input.GetKeyDown(KeyCode.F7)) {
 				Plugin.LoadShaders();
+				CamManager.customScreen.Invalidate();
 				return;
 			}
 #endif
