@@ -25,7 +25,7 @@ namespace Camera2.Managers {
 			if(!settings.Load())
 				return;
 
-			UI.SpaghettiUI.scenesSwitchUI.Update();
+			UI.Coordinator.scenesSwitchUI.Update();
 			LoadGameScene(forceReload: true);
 		}
 
@@ -116,7 +116,7 @@ namespace Camera2.Managers {
 
 			SwitchToCamlist(cameras);
 			isOnCustomScene = false;
-			UI.SpaghettiUI.scenesSwitchUI.Update(0, false);
+			UI.Coordinator.scenesSwitchUI.Update(0, false);
 		}
 
 		public static void SwitchToCustomScene(string name) {

@@ -82,9 +82,7 @@ namespace Camera2 {
 					SDK.ReplaySources.Register(new ScoresaberUtil.SSReplaySource());
 			});
 
-			MainMenuAwaiter.MainMenuInitializing += delegate {
-				UI.SpaghettiUI.Init();
-			};
+			MainMenuAwaiter.MainMenuInitializing += UI.Coordinator.RegisterMenu;
 		}
 
 		[OnExit]
