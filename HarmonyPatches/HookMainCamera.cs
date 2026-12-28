@@ -12,11 +12,6 @@ namespace Camera2.HarmonyPatches {
 			: instance != null ? instance.transform : null;
 		public static Transform playerSpace => head?.parent;
 
-		static void Postfix(MainCamera __instance) {
-			instance = __instance;
-#if !DEBUG
-			__instance.GetComponent<Camera>().enabled = false;
-#endif
-		}
+		static void Postfix(MainCamera __instance) => instance = __instance;
 	}
 }
