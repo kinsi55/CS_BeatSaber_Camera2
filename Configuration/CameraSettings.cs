@@ -278,10 +278,11 @@ namespace Camera2.Configuration {
 
 		internal float effectiveFOV => overrideToken?.FOV ?? FOV;
 
+		int _layer = 1;
 		public int layer {
-			get => (int)cam.UCamera.depth;
+			get => _layer;
 			set {
-				cam.UCamera.depth = value;
+				_layer = value;
 				if(isLoaded)
 					CamManager.customScreen.Invalidate();
 			}

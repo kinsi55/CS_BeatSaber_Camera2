@@ -78,6 +78,9 @@ namespace Camera2.Behaviours {
 				image.texture = cam.renderTexture;
 				image.rectTransform.anchorMin = rect.min;
 				image.rectTransform.anchorMax = rect.max;
+
+				// Keep render order identical to the canvas, including layer ties and selection.
+				cam.UCamera.depth = i + 1;
 			}
 		}
 
