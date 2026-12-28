@@ -100,7 +100,7 @@ namespace Camera2.UI {
 			get => cam.settings.PostProcessing.transparencyThreshold;
 			set => cam.settings.PostProcessing.transparencyThreshold = value;
 		}
-		internal bool usesDepth => cam.settings.PostProcessing.transparencyMode != TransparencyMode.Off;
+		internal bool usesDepth => cam.settings.PostProcessing.usesDepth;
 		internal bool usesColorThreshold => cam.settings.PostProcessing.transparencyMode == TransparencyMode.DepthAndColor;
 
 		internal bool misc_orthographic { get => cam.settings.orthographic; set => cam.settings.orthographic = value; }

@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Camera2.Behaviours {
-	enum TransparencyMode { Off, DepthAndColor, Depth }
+	enum TransparencyMode { Off, DepthAndColor, Depth, Composite }
 	enum DepthSource { Rendered, Scene }
 
 	class Settings_PostProcessing : CameraSubSettings {
@@ -16,7 +16,8 @@ namespace Camera2.Behaviours {
 		public DepthSource transparencyDepthSource = DepthSource.Scene;
 		public float transparencyThreshold;
 
-		internal DepthSource? activeDepth => transparencyMode == TransparencyMode.Off ? (DepthSource?)null : transparencyDepthSource;
+		internal bool usesDepth => transparencyMode == TransparencyMode.DepthAndColor || transparencyMode == TransparencyMode.Depth;
+		internal DepthSource? activeDepth => usesDepth ? transparencyDepthSource : (DepthSource?)null;
 	}
 
 	class CamPostProcessor : MonoBehaviour {
@@ -81,7 +82,7 @@ namespace Camera2.Behaviours {
 				var settings = cam.settings.PostProcessing;
 				key.SetFloat(Threshold, settings.transparencyThreshold);
 				key.SetFloat(DepthOnly, settings.transparencyMode == TransparencyMode.Depth ? 1 : 0);
-				key.SetFloat(DepthInput, settings.transparencyMode == TransparencyMode.Off ? 0 : cam.sceneDepth != null ? 2 : 1);
+				key.SetFloat(DepthInput, !settings.usesDepth ? 0 : cam.sceneDepth != null ? 2 : 1);
 				if(cam.sceneDepth != null)
 					BindDepth(key);
 

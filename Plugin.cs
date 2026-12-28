@@ -17,6 +17,7 @@ namespace Camera2 {
 		internal static Harmony harmony { get; private set; }
 
 		internal static Material ShaderMat_LuminanceKey;
+		internal static Material CompositeMaterial;
 #if DEBUG
 		internal static Material DepthComparison;
 #endif
@@ -58,6 +59,7 @@ namespace Camera2 {
 			CalibrationMarkerMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
 			CalibrationMarkerMaterial.SetInt("_ZWrite", 0);
 			ShaderMat_LuminanceKey = new Material(bundle.LoadAsset<Shader>("luminancekey.shader"));
+			CompositeMaterial = new Material(bundle.LoadAsset<Shader>("composite.shader"));
 			ShaderMat_Outline = new Material(bundle.LoadAsset<Shader>("texouline.shader"));
 			Shader_VolumetricBlit = bundle.LoadAsset<Shader>("volumetricblit.shader");
 #if DEBUG

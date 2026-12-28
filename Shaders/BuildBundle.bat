@@ -16,7 +16,7 @@ echo {"dependencies":{}}> "%project%\Packages\manifest.json"
 for %%S in (BuildBundle CameraModel) do (
     copy /y "%~dp0%%S.cs.txt" "%assets%\Editor\%%S.cs" >nul || exit /b 1
 )
-for %%S in (VolumetricBlit LuminanceKey TexOuline CameraHandle DepthComparison) do (
+for %%S in (VolumetricBlit LuminanceKey TexOuline CameraHandle DepthComparison Composite) do (
     copy /y "%~dp0%%S.shader" "%assets%\" >nul || exit /b 1
 )
 

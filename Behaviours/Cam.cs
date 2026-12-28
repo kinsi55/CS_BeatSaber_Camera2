@@ -23,6 +23,7 @@ namespace Camera2.Behaviours {
 		internal CameraSettings settings { get; private set; } = null;
 		internal RenderTexture renderTexture { get; private set; } = null;
 		internal RenderTexture sceneDepth { get; private set; }
+		internal CompositeBackground composite;
 
 		internal PositionableCam worldCam { get; private set; } = null;
 
@@ -140,7 +141,13 @@ namespace Camera2.Behaviours {
 			UpdateWorldCameraVisibility();
 		}
 
+		internal void RemoveComposite() {
+			composite?.Dispose();
+			composite = null;
+		}
+
 		private void OnDisable() {
+			RemoveComposite();
 			follow.Reset();
 			follow360.Reset();
 			movementScript.Reset();

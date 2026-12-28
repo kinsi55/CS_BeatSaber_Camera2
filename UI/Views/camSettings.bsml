@@ -112,10 +112,10 @@
 	<tab tags='tabs' tab-name='Effects'>
 		<vertical horizontal-fit='PreferredSize' vertical-fit='PreferredSize'>
 			<modifier-container child-expand-width='true' horizontal-fit='PreferredSize' pad-bottom='5'>
-				<dropdown-list-setting text='Transparency Mode' value='postprocessing_transparencyMode' choices='transparencyModes' formatter='formatTransparencyMode' bind-value='true' apply-on-change='true'
+				<dropdown-list-setting text='Transparency Mode¹' value='postprocessing_transparencyMode' choices='transparencyModes' formatter='formatTransparencyMode' bind-value='true' apply-on-change='true'
 					hover-hint='Depth uses only geometry. Depth + Color also keeps bright pixels without depth.'
 				/>
-				<dropdown-list-setting text='Transparency Depth Source¹' value='postprocessing_transparencyDepthSource' interactable='~usesDepth' choices='depthSources' bind-value='true' apply-on-change='true'
+				<dropdown-list-setting text='Transparency Depth Source²' value='postprocessing_transparencyDepthSource' interactable='~usesDepth' choices='depthSources' bind-value='true' apply-on-change='true'
 					hover-hint='Rendered uses the camera depth texture. Scene uses the depth buffer after transparent objects have rendered.'
 				/>
 				<slider-setting active='~usesColorThreshold' text='Transparency Color Threshold' min='0' max='79.5' increment='0.5' value='postprocessing_transparencyThreshold' bind-value='true' apply-on-change='true'
@@ -124,7 +124,12 @@
 			</modifier-container>
 			<horizontal preferred-width="90">
 				<text color="#CCC" font-size="4" align="Center" word-wrapping="true"
-					text='[1] "Scene" is faster than Rendered, Rendered might give the more desirable result (Compare yourself and decide)'
+					text='[1] Composite gives the cleanest result because it retains true transparency to the cameras behind it but might not be applicable in some cases'
+				/>
+			</horizontal>
+			<horizontal preferred-width="90">
+				<text color="#CCC" font-size="4" align="Center" word-wrapping="true"
+					text='[2] "Scene" is faster than Rendered, Rendered might give the more desirable result (Compare yourself and decide)'
 				/>
 			</horizontal>
 		</vertical>
