@@ -126,6 +126,9 @@
 		</Reference>
 		<Reference Include="System.Data">
 		</Reference>
+		<Reference Include="LIV">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\LIV.dll</HintPath>
+		</Reference>
 		<Reference Include="Main" Publicize="true">
 			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Main.dll</HintPath>
 		</Reference>

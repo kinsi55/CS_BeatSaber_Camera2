@@ -122,23 +122,5 @@ namespace Camera2.UI {
 				NotifyPropertyChanged(string.Empty);
 			}
 		}
-
-		[UIAction("CopyFromLiv")]
-		void CopyFromLiv() {
-			var source = LivStaticWrapper.isActive ? LivStaticWrapper.GetExternalCamera() : null;
-			if(!source) {
-				Plugin.Log.Warn("Start LIV capture before copying its camera.");
-				return;
-			}
-
-			var t = source.transform;
-			var offset = cam.transformchain.ToOffset(new UnityEngine.Pose(t.position, t.rotation));
-			cam.settings.targetPos = offset.position;
-			cam.settings.targetRot = offset.rotation.eulerAngles;
-			cam.settings.FOV = source.fieldOfView;
-			cam.settings.ApplyPositionAndRotation();
-			cam.settings.Save();
-			NotifyPropertyChanged(nameof(FOV));
-		}
 	}
 }
