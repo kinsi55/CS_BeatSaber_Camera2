@@ -25,7 +25,7 @@ namespace Camera2.Managers {
 			if(!settings.Load())
 				return;
 
-			UI.Coordinator.scenesSwitchUI.Update();
+			UI.CameraUI.updateScenes?.Invoke();
 			LoadGameScene(forceReload: true);
 		}
 
@@ -116,7 +116,7 @@ namespace Camera2.Managers {
 
 			SwitchToCamlist(cameras);
 			isOnCustomScene = false;
-			UI.Coordinator.scenesSwitchUI.Update(0, false);
+			UI.CameraUI.updateScenes?.Invoke(0, false);
 		}
 
 		public static void SwitchToCustomScene(string name) {
@@ -135,7 +135,7 @@ namespace Camera2.Managers {
 		// Vivify's Harmony patch binds to the parameter name.
 		static void SwitchToCamlist(List<string> cams) {
 			foreach(var cam in CamManager.cams.Values)
-				cam.gameObject.SetActive(cams?.Count == 0 || cams?.Contains(cam.name) == true || UI.SettingsView.cam == cam);
+				cam.gameObject.SetActive(cams?.Count == 0 || cams?.Contains(cam.name) == true || UI.CameraUI.selectedCamera == cam);
 		}
 
 		private static SceneTypes FindSceneToUse(IEnumerable<SceneTypes> types) {

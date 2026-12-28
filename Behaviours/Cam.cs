@@ -17,7 +17,7 @@ namespace Camera2.Behaviours {
 		internal new string name { get; set; }
 		internal string configPath { get => ConfigUtil.GetCameraPath(name); }
 
-		internal bool isCurrentlySelectedInSettings => Coordinator.instance && Coordinator.instance.settingsView.isActiveAndEnabled && SettingsView.cam == this;
+		internal bool isCurrentlySelectedInSettings => CameraUI.selectedCamera == this && CameraUI.settingsView && CameraUI.settingsView.isActiveAndEnabled;
 
 		internal Camera UCamera { get; private set; } = null;
 		internal CameraSettings settings { get; private set; } = null;
@@ -74,7 +74,7 @@ namespace Camera2.Behaviours {
 		internal void UpdateWorldCameraVisibility() {
 			var visibility = settings.worldCamVisibility;
 			worldCam.gameObject.SetActive(settings.canPosition && (
-				SettingsView.cam == this || visibility == WorldCamVisibility.Visible ||
+				CameraUI.selectedCamera == this || visibility == WorldCamVisibility.Visible ||
 				visibility == WorldCamVisibility.HiddenWhilePlaying && !SceneUtil.isSongPlaying));
 		}
 

@@ -11,11 +11,11 @@ namespace Camera2.UI {
 	class Coordinator : FlowCoordinator {
 		internal static Coordinator instance { get; private set; }
 
-		internal static readonly CustomScenesSwitchUI scenesSwitchUI = new CustomScenesSwitchUI();
-
 		internal static void RegisterMenu() {
 			MenuButtons.Instance.RegisterButton(new MenuButton("Camera2", "This is a Camera plugin 2 4Head", ShowFlow, true));
 
+			var scenesSwitchUI = new CustomScenesSwitchUI();
+			CameraUI.updateScenes = scenesSwitchUI.Update;
 			GameplaySetup.Instance.AddTab("Camera2", "Camera2.UI.Views.customScenesList.bsml", scenesSwitchUI);
 		}
 
@@ -32,6 +32,7 @@ namespace Camera2.UI {
 		public void Awake() {
 			camList = BeatSaberUI.CreateViewController<CamList>();
 			settingsView = BeatSaberUI.CreateViewController<SettingsView>();
+			CameraUI.settingsView = settingsView;
 			previewView = BeatSaberUI.CreateViewController<PreviewView>();
 		}
 

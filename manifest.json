@@ -7,10 +7,10 @@
 	"description": "If Camera Plus is so good, why is there no Camera Plus 2?",
 	"gameVersion": "1.40.0",
 	"dependsOn": {
-		"BSIPA": "^4.3.5",
-		"BeatSaberMarkupLanguage": "^1.12.2"
+		"BSIPA": "^4.3.5"
 	},
 	"loadAfter": [
+		"BeatSaberMarkupLanguage",
 		"ScoreSaber",
 		"SongCore",
 		"SiraUtil",

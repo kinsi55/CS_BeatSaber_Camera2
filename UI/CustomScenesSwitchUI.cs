@@ -65,7 +65,7 @@ namespace Camera2.UI {
 			ScenesManager.SwitchToCustomScene(row._name);
 		}
 
-		public void Update(int setSelected = -1, bool reloadData = true) {
+		public void Update(int setSelected, bool reloadData) {
 			if(list == null || list.TableView == null)
 				return;
 

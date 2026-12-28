@@ -1,5 +1,4 @@
-﻿using BeatSaberMarkupLanguage.Util;
-using Camera2.Managers;
+﻿using Camera2.Managers;
 using Camera2.Utils;
 using HarmonyLib;
 using IPA;
@@ -82,7 +81,7 @@ namespace Camera2 {
 					SDK.ReplaySources.Register(new ScoresaberUtil.SSReplaySource());
 			});
 
-			MainMenuAwaiter.MainMenuInitializing += UI.Coordinator.RegisterMenu;
+			UI.CameraUI.Init();
 		}
 
 		[OnExit]

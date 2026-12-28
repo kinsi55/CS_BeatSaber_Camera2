@@ -17,7 +17,7 @@ namespace Camera2.UI {
 		[UIComponent("viewRectTab")] internal Tab viewRectTab = null;
 		[UIComponent("tabSelector")] TabSelector tabSelector = null;
 
-		internal static Cam2 cam { get; private set; }
+		internal static Cam2 cam { get => CameraUI.selectedCamera; private set => CameraUI.selectedCamera = value; }
 
 		readonly SceneToggle[] scenes = Enum.GetValues(typeof(SceneTypes)).Cast<SceneTypes>()
 			.Select(type => new SceneToggle { type = type }).ToArray();
