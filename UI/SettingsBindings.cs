@@ -103,6 +103,8 @@ namespace Camera2.UI {
 		internal bool usesDepth => cam.settings.PostProcessing.usesDepth;
 		internal bool usesColorThreshold => cam.settings.PostProcessing.transparencyMode == TransparencyMode.DepthAndColor;
 
+		internal bool spoutOutput { get => cam.settings.spoutOutput; set => cam.settings.spoutOutput = value; }
+		internal bool spoutAvailable => SpoutSender.available;
 		internal bool misc_orthographic { get => cam.settings.orthographic; set => cam.settings.orthographic = value; }
 		internal bool multiplayer_followSpectatorPlattform { get => cam.settings.Multiplayer.followSpectatorPlattform; set => cam.settings.Multiplayer.followSpectatorPlattform = value; }
 		internal bool misc_MovementScript_enableInMenu { get => cam.settings.MovementScript.enableInMenu; set => cam.settings.MovementScript.enableInMenu = value; }

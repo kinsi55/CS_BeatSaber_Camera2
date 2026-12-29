@@ -27,6 +27,7 @@ namespace Camera2.Behaviours {
 		static readonly int SceneDepth = Shader.PropertyToID("_SceneDepth");
 
 		Cam2 cam;
+		SpoutSender spout;
 
 #if DEBUG
 		enum DepthView { Normal, CameraDepthTexture, SceneDepth, Difference }
@@ -70,6 +71,13 @@ namespace Camera2.Behaviours {
 
 		public void Init(Cam2 cam) => this.cam = cam;
 
+		void OnDisable() => ReleaseSpout();
+
+		void ReleaseSpout() {
+			spout?.Dispose();
+			spout = null;
+		}
+
 		void OnRenderImage(RenderTexture source, RenderTexture dest) {
 			var key = Plugin.ShaderMat_LuminanceKey;
 #if DEBUG
@@ -97,6 +105,11 @@ namespace Camera2.Behaviours {
 			} else {
 				Graphics.Blit(source, dest);
 			}
+
+			if(spout != null && (!cam.settings.spoutOutput || !spout.Matches(cam.name, cam.renderTexture)))
+				ReleaseSpout();
+			if(cam.settings.spoutOutput && SpoutSender.available)
+				(spout ??= new SpoutSender(cam.name, cam.renderTexture)).Send();
 
 			Middlewares.VMCAvatar.Send(cam);
 		}
