@@ -79,6 +79,7 @@ namespace Camera2.Behaviours {
 		}
 
 		void OnRenderImage(RenderTexture source, RenderTexture dest) {
+			RenderTexture beforeOutline = null;
 			var key = Plugin.ShaderMat_LuminanceKey;
 #if DEBUG
 			if(showDepth) {
@@ -95,10 +96,9 @@ namespace Camera2.Behaviours {
 					BindDepth(key);
 
 				if(cam.isCurrentlySelectedInSettings) {
-					var temp = RenderTexture.GetTemporary(source.descriptor);
-					Graphics.Blit(source, temp, key);
-					Graphics.Blit(temp, dest, Plugin.ShaderMat_Outline);
-					RenderTexture.ReleaseTemporary(temp);
+					beforeOutline = RenderTexture.GetTemporary(source.descriptor);
+					Graphics.Blit(source, beforeOutline, key);
+					Graphics.Blit(beforeOutline, dest, Plugin.ShaderMat_Outline);
 				} else {
 					Graphics.Blit(source, dest, key);
 				}
@@ -109,7 +109,9 @@ namespace Camera2.Behaviours {
 			if(spout != null && (!cam.settings.spoutOutput || !spout.Matches(cam.name, cam.renderTexture)))
 				ReleaseSpout();
 			if(cam.settings.spoutOutput && SpoutSender.available)
-				(spout ??= new SpoutSender(cam.name, cam.renderTexture)).Send();
+				(spout ??= new SpoutSender(cam.name, cam.renderTexture)).Send(beforeOutline ?? cam.renderTexture);
+			if(beforeOutline != null)
+				RenderTexture.ReleaseTemporary(beforeOutline);
 
 			Middlewares.VMCAvatar.Send(cam);
 		}

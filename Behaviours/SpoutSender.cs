@@ -36,6 +36,7 @@ namespace Camera2.Behaviours {
 		readonly RenderTexture buffer;
 		readonly CommandBuffer commands;
 		readonly IntPtr data;
+		RenderTexture input;
 
 		internal SpoutSender(string name, RenderTexture source) {
 			this.name = name;
@@ -50,17 +51,24 @@ namespace Camera2.Behaviours {
 			data = Marshal.AllocHGlobal(2 * IntPtr.Size);
 			Marshal.WriteIntPtr(data, CreateSender("Camera2 - " + name, source.width, source.height));
 			Marshal.WriteIntPtr(data, IntPtr.Size, buffer.GetNativeTexturePtr());
-			commands.Blit(source, buffer, new Vector2(1, -1), Vector2.up);
-			commands.IssuePluginEventAndData(callback, UpdateSender, data);
 		}
 
 		// A lost render texture invalidates KlakSpout's cached native pointer.
 		internal bool Matches(string name, RenderTexture source) =>
 			this.name == name && this.source == source && (commands == null || buffer.IsCreated());
 
-		internal void Send() {
-			if(commands != null)
-				Graphics.ExecuteCommandBuffer(commands);
+		internal void Send(RenderTexture texture) {
+			if(commands == null)
+				return;
+
+			// Selection changes the input texture, not the Spout channel.
+			if(input != texture) {
+				input = texture;
+				commands.Clear();
+				commands.Blit(texture, buffer, new Vector2(1, -1), Vector2.up);
+				commands.IssuePluginEventAndData(callback, UpdateSender, data);
+			}
+			Graphics.ExecuteCommandBuffer(commands);
 		}
 
 		// Free the event data on the render thread after KlakSpout processes CloseSender.
