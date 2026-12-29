@@ -30,7 +30,8 @@ namespace Camera2.Utils {
 		[DllImport("user32.dll", EntryPoint = "LoadCursor")]
 		private static extern IntPtr LoadCursor(IntPtr hInstance, int lpCursorName);
 
-
+		[DllImport("user32.dll", ExactSpelling = true)]
+		public static extern void DisableProcessWindowsGhosting();
 
 		[DllImport("user32.dll")]
 		public static extern int MessageBox(IntPtr hWnd, String text, String caption, int options);
