@@ -149,6 +149,7 @@ namespace Camera2.Behaviours {
 
 		private void OnDisable() {
 			RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
+			postProcessor.ReleaseSpout();
 			composite = null;
 			follow.Reset();
 			follow360.Reset();

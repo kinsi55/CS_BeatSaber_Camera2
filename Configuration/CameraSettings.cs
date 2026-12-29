@@ -278,6 +278,8 @@ namespace Camera2.Configuration {
 
 		internal float effectiveFOV => overrideToken?.FOV ?? FOV;
 
+		public bool spoutOutput;
+
 		int _layer = 1;
 		public int layer {
 			get => _layer;

@@ -30,6 +30,7 @@ namespace Camera2.Behaviours {
 
 		static readonly BaseRenderFunc<PassData, UnsafeGraphContext> RenderPass = Render;
 		readonly Cam2 cam;
+		SpoutSender spout;
 
 #if DEBUG
 		enum DepthView { Normal, CameraDepthTexture, SceneDepth, Difference }
@@ -55,6 +56,7 @@ namespace Camera2.Behaviours {
 			public RenderTexture color;
 			public TextureHandle temp, scene, rendered;
 			public Settings_PostProcessing settings;
+			public SpoutSender spout;
 			public bool outline;
 		}
 
@@ -63,16 +65,27 @@ namespace Camera2.Behaviours {
 			renderPassEvent = RenderPassEvent.AfterRendering;
 		}
 
+		internal void ReleaseSpout() {
+			spout?.Dispose();
+			spout = null;
+		}
+
 		public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData) {
 			Middlewares.VMCAvatar.Send(cam);
+			if(spout != null && (!cam.settings.spoutOutput || !spout.Matches(cam.name, cam.renderTexture)))
+				ReleaseSpout();
 			if(!Plugin.ShaderMat_LuminanceKey)
 				return;
+
+			if(cam.settings.spoutOutput && SpoutSender.available)
+				spout ??= new SpoutSender(cam.name, cam.renderTexture);
 
 			// Run after URP's final blit so it can't overwrite the keyed alpha.
 			var resources = frameData.Get<UniversalResourceData>();
 			using var builder = graph.AddUnsafePass<PassData>("Camera2 post-processing", out var pass);
 			pass.color = cam.renderTexture;
 			pass.settings = cam.settings.PostProcessing;
+			pass.spout = spout;
 			pass.outline = cam.isCurrentlySelectedInSettings;
 			builder.UseTexture(resources.activeColorTexture, AccessFlags.ReadWrite);
 
@@ -119,6 +132,8 @@ namespace Camera2.Behaviours {
 			// The bundled shaders expect the legacy _MainTex blit convention.
 			var cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
 			cmd.Blit(pass.color, pass.temp, key);
+			// Share the keyed image without the settings outline.
+			pass.spout?.Send(cmd, pass.temp);
 			if(pass.outline && !showDepth)
 				cmd.Blit(pass.temp, pass.color, Plugin.ShaderMat_Outline);
 			else
