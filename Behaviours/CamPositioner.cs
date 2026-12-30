@@ -49,7 +49,7 @@ namespace Camera2.Behaviours {
 				if(controller != null && grabbedCamera.worldCam.isActiveAndEnabled) {
 					var position = controller.transform.TransformPoint(grabStartPos);
 					if(grabbedCamera.settings.type == Configuration.CameraType.Follower) {
-						var space = HookMainCamera.playerSpace;
+						var space = grabbedCamera.transformchain.playerSpace;
 						grabbedCamera.settings.targetPos = space == null ? position : space.InverseTransformPoint(position);
 					} else {
 						var chain = grabbedCamera.transformchain;

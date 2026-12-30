@@ -62,21 +62,15 @@ namespace Camera2.Middlewares {
 
 		public void Reset() => lastSource = null;
 
-		Transform PlayerSpace() {
-			if(!settings.Multiplayer.followSpectatorPlattform && HookMultiplayerSpectatorController.instance != null)
-				return null;
-
-			return HookMainCamera.playerSpace;
-		}
+		bool ignorePlatform => !settings.Multiplayer.followSpectatorPlattform && HookMultiplayerSpectatorController.instance != null;
 
 		public bool TryGetPose(out Pose result, out Transform space) {
 			space = null;
 			result = Pose.identity;
 			if(settings.type == CameraType.Positionable) {
 				Reset();
-				space = PlayerSpace();
-				if(!settings.ModmapExtensions.moveWithMap && space != null && space.name == "NoodleRoomOffset")
-					space = null;
+				if(!ignorePlatform && (settings.ModmapExtensions.moveWithMap || !HookMainCamera.movedByMap))
+					space = HookMainCamera.playerSpace;
 				return true;
 			}
 
@@ -102,13 +96,16 @@ namespace Camera2.Middlewares {
 				return true;
 			}
 
+			space = settings.type == CameraType.FirstPerson ? HookMainCamera.playerSpaceAdjusted : HookMainCamera.playerSpace;
 			if(!follower && settings.Smoothfollow.followReplayPosition) {
 				foreach(var replay in ReplaySources.sources) {
 					if(!replay.isInReplay)
 						continue;
 
-					space = PlayerSpace();
-					result = Smooth(new Pose(replay.localHeadPosition, replay.localHeadRotation), replay, space);
+					result = new Pose(replay.localHeadPosition, replay.localHeadRotation);
+					if(ignorePlatform)
+						space = null;
+					result = Smooth(result, replay, space);
 					return true;
 				}
 			}
@@ -119,8 +116,13 @@ namespace Camera2.Middlewares {
 				return false;
 			}
 
-			head.GetLocalPositionAndRotation(out result.position, out result.rotation);
-			space = follower ? head.parent : PlayerSpace();
+			if(follower)
+				result.position = head.position;
+			else {
+				if(ignorePlatform)
+					space = null;
+				head.GetLocalPositionAndRotation(out result.position, out result.rotation);
+			}
 			result = Smooth(result, head, space);
 			return true;
 		}
@@ -133,6 +135,10 @@ namespace Camera2.Middlewares {
 				lastSource = source;
 				lastSpace = space;
 			}
+
+			// Follower targets are world positions. Smooth and aim in platform space.
+			if(settings.type == CameraType.Follower && space != null)
+				pose.position = space.InverseTransformPoint(pose.position);
 
 			var limits = settings.Smoothfollow.limits;
 			pose.position.x = Mathf.Clamp(pose.position.x, limits.pos_x_min, limits.pos_x_max);
