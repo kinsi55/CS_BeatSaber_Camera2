@@ -76,6 +76,7 @@ namespace Camera2.Behaviours {
 				var cam = views[i];
 				var rect = ViewRect(cam);
 				image.texture = cam.renderTexture;
+				image.material = cam.settings.renderScale == 1f ? null : Plugin.CatmullRomMaterial;
 				image.rectTransform.anchorMin = rect.min;
 				image.rectTransform.anchorMax = rect.max;
 
