@@ -9,10 +9,30 @@ namespace Camera2.HarmonyPatches {
 
 		// ScoreSaber moves the inactive MainCamera.
 		public static Transform head => instance != null ? instance.transform : null;
-		public static Transform playerSpace => head?.parent;
+		public static Transform playerSpaceAdjusted => head?.parent;
+
+		static Transform cachedSpace;
+		static VRCenterAdjust cachedRoom;
+		static VRCenterAdjust room {
+			get {
+				// Noodle can reparent the head without enabling a new MainCamera.
+				var space = playerSpaceAdjusted;
+				if(space == null)
+					return null;
+				if(space != cachedSpace) {
+					cachedSpace = space;
+					cachedRoom = space.GetComponentInParent<VRCenterAdjust>(true);
+				}
+				return cachedRoom;
+			}
+		}
+
+		public static Transform playerSpace => room is VRCenterAdjust center ? center.transform.parent : playerSpaceAdjusted;
+		public static bool movedByMap => room?.name == "NoodleRoomOffset";
 
 		static void Postfix(MainCamera __instance) {
 			instance = __instance;
+			cachedSpace = null;
 			__instance.camera.cullingMask |= (int)Utils.VisibilityMasks.WallTextures;
 		}
 	}
