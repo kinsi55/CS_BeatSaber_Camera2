@@ -22,7 +22,7 @@ public static class BuildBundle {
 		var bundle = new AssetBundleBuild {
 			assetBundleName = "camera2utils",
 			assetNames = new[] { "Assets/Checkerboard.asset", "Assets/Camera.asset", "Assets/CalibrationMarker.asset", "Assets/CameraHandle.shader", "Assets/VolumetricBlit.shader",
-				"Assets/DepthComparison.shader", "Assets/LuminanceKey.shader", "Assets/TexOuline.shader", "Assets/Composite.shader" }
+				"Assets/DepthComparison.shader", "Assets/LuminanceKey.shader", "Assets/TexOuline.shader", "Assets/Composite.shader", "Assets/CatmullRom.shader" }
 		};
 		if(!BuildPipeline.BuildAssetBundles("Output", new[] { bundle },
 			BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode | BuildAssetBundleOptions.ForceRebuildAssetBundle,
